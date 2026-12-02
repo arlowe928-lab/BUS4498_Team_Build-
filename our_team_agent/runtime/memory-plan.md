@@ -20,4 +20,4 @@ Written in plain words with the BUS 4498 Agent Builder Kit. Our AI assistant des
 
 ## What must never happen twice
 
-Posting the same coverage request twice. Two employees claiming the same shift. Sending the same Teams notification twice.
+Posting the same coverage request twice. Two employees claiming the same shift. Processing the same GroupMe callback twice (same group ID and message ID). Sending the same GroupMe post twice (same event and destination).

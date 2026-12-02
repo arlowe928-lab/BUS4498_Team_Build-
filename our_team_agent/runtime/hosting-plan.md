@@ -13,7 +13,7 @@ Written in plain words with the BUS 4498 Agent Builder Kit. Our AI assistant tur
 
 ## What our agent does
 
-ShiftSpace reads shift coverage requests that employees post in their work chat, checks that each one includes a date, time and reason, and adds valid requests to a shared calendar dashboard so coworkers can see which shifts still need coverage.
+ShiftSpace reads shift coverage requests that employees post in the designated employee GroupMe group, checks that each one includes a date, time and reason, and adds valid requests to a shared calendar dashboard so coworkers can see which shifts still need coverage.
 
 ## Our tasks
 
@@ -27,7 +27,11 @@ Employees can post coverage requests and see every open shift on the dashboard, 
 
 | # | Tool or application | What the agent uses it for | What it does with it | Most sensitive data it touches | How it connects |
 |---|---|---|---|---|---|
-| 1 | Microsoft Teams | Reads coverage requests and sends format-error replies to employees | Sends with it | Internal | A sign-in (OAuth) |
+| 1 | GroupMe | Receives coverage requests and posts request replies, claim confirmations, and unclaimed-shift reminders | Receives and sends in the designated employee group | Internal | GroupMe bot callback to a Supabase Edge Function and the GroupMe Bot API for outgoing posts |
+
+Register the ShiftSpace bot in the designated employee group. The Supabase callback checks its configured shared secret and expected group ID, ignores bot and system messages, and processes only employee messages beginning with `ShiftSpace:`. Keep the callback secret and bot ID in Supabase Edge Function Secrets. Supabase sign-in still controls dashboard access.
+
+The bot posts only to its designated group. Keep coverage reasons and private review details on the Manager dashboard, and leave them out of bot posts. See the [GroupMe Bots Tutorial](https://dev.groupme.com/tutorials/bots) for how callbacks and group posts work.
 
 ## Files people upload
 

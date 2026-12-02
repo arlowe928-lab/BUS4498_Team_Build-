@@ -45,4 +45,4 @@ A database rule prevents saving the same request twice (same employee, date, and
 - **Task timeout:** 10 seconds
 - **Maximum retries:** 2
 - **Retry only when:** The database connection times out
-- **On timeout, exhausted retries, or an error that cannot be retried:** Flag the record and notify the Manager in Teams. A duplicate request is not retried; the employee is told the shift is already posted.
+- **On timeout, exhausted retries, or an error that cannot be retried:** Flag the record on the Manager dashboard. If a new GroupMe message repeats an existing request, post a reply in the designated group saying the shift is already listed. Ignore repeat deliveries of the same GroupMe message.

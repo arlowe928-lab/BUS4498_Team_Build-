@@ -5,8 +5,14 @@
 
 > **Problem to be solved**: Employees at the Transportation and Parking Center often need to find someone to cover their shifts, but relying on a group chat can make it difficult to keep track of who needs coverage, which shifts are still open, and who has agreed to take them. Important messages can get buried in the conversation, leading to confusion and missed shifts. Managers also have to manually keep track of coverage requests and updates.
 
-This project aims to create a web app that uses AI to identify shift coverage requests posted in the employee Microsoft Teams group chat (messages that start with "Copilot:") and automatically add them to a dashboard in the ShiftSpace app. Employees can then view available shifts, claim shifts they are eligible to work, and see updated coverage information in one place. The Manager is notified in Teams when a shift is claimed or still open 24 hours before it starts. This would make the shift coverage process more organized, reduce communication issues, and save managers time.
+This project aims to create a web app that uses AI to identify shift coverage requests posted in the employee GroupMe group chat (messages that start with "ShiftSpace:") and automatically add them to a dashboard in the ShiftSpace app. Employees can then view available shifts, claim shifts they are eligible to work, and see updated coverage information in one place. The ShiftSpace bot posts format replies and claim confirmations in the designated employee GroupMe group. It also posts a reminder for the Manager if a shift is still open 24 hours before it starts. Coverage reasons remain visible only to the Manager on the dashboard. This would make the shift coverage process more organized, reduce communication issues, and save managers time.
 
+
+## Project Tools
+
+- **GroupMe** receives coverage requests and carries bot replies, confirmations, and reminders in the designated work group.
+- **GitHub** holds the project files, and GitHub Pages hosts the planned employee dashboard.
+- **Supabase** handles sign-in, stores shifts and eligibility data, and runs the backend, including the GroupMe integration.
 
 ## Team Charter
 

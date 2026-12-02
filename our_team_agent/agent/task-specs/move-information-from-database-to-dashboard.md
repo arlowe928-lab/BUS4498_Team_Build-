@@ -19,7 +19,7 @@ ShiftSpace shows each open shift on the dashboard page in our own app, in a cale
 - **Contents and format:** Database record containing shift ID, employee first name, last initial, shift date, start and end time, coverage reason, status, and created timestamp.
 - **Source:** T3 Move Information to Database
 
-- **If a required input is missing or invalid:** Log the failure, notify the Manager in Teams, and leave the record off the dashboard until it is fixed.
+- **If a required input is missing or invalid:** Log the failure, flag the issue on the Manager dashboard, and leave the record off the dashboard until it is fixed.
 
 ## 3. Outputs
 
@@ -43,4 +43,4 @@ ShiftSpace shows each open shift on the dashboard page in our own app, in a cale
 - **Task timeout:** 10 seconds to load
 - **Maximum retries:** 2
 - **Retry only when:** The database read times out
-- **On timeout, exhausted retries, or an error that cannot be retried:** Show an error message on the page and notify the Manager in Teams
+- **On timeout, exhausted retries, or an error that cannot be retried:** Show an error message on the page and flag the issue on the Manager dashboard.

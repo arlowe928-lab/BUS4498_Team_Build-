@@ -7,8 +7,8 @@ task_name: "Sort Shift Coverage Information"
 task_owner: "Manager"
 
 # Agent Inference Configuration
-Provider: "Microsoft"
-Model: "Copilot"
+Provider: "To be selected"
+Model: "To be selected"
 Role: "Extracts structured shift coverage details from employee messages (first name, last initial, shift date, and shift time) and classifies the reason for coverage into predefined categories (school, personal, family, or other)."
 Maximum inference requests per task run: "3"
 On inference failure or exhausted limits: "Set status to unresolved, log the failure reason, and escalate the message to the Manager for manual review."
@@ -16,7 +16,7 @@ On inference failure or exhausted limits: "Set status to unresolved, log the fai
 
 ## 1. Task Goal
 
-- **Objective:** Copilot reads the message and pulls the relevant information: the employee's first name and last initial, shift date, shift time, and reason for coverage (school, personal, family, or other if the reason doesn't fit the first three). It converts the shift date from MM/DD/YYYY to YYYY-MM-DD so T2 can check it.
+- **Objective:** The AI model reads the message and pulls the relevant information: the employee's first name and last initial, shift date, shift time, and reason for coverage (school, personal, family, or other if the reason doesn't fit the first three). It converts the shift date from MM/DD/YYYY to YYYY-MM-DD so T2 can check it.
 
 ## 2. Inbound Inputs
 
@@ -24,7 +24,7 @@ On inference failure or exhausted limits: "Set status to unresolved, log the fai
 
 - **Input name:** Employee Shift Coverage Request Message
 - **What it contains:** Unstructured or semi-structured text message containing employee identification, shift date, shift start and end times, and the reason the employee needs coverage
-- **Source:** Employee, through the Microsoft Teams group chat (messages that begin with "Copilot:")
+- **Source:** An employee message in the designated GroupMe group that begins with `ShiftSpace:`, delivered by the GroupMe bot callback to Supabase. The callback passes the message text to T1 and uses the group ID and message ID to prevent duplicate processing.
 
 ## 3. Tool Permissions and Boundaries
 

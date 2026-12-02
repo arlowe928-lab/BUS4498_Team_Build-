@@ -9,7 +9,7 @@
 
 ## 1. Task Description
 
-An employee signs in to the ShiftSpace dashboard and clicks Claim on an open shift. ShiftSpace checks whether the employee is eligible. If they are, it marks the shift claimed and notifies the requesting employee and the Manager in Teams. This check uses fixed rules in code, not the AI model.
+An employee signs in to the ShiftSpace dashboard and clicks Claim on an open shift. ShiftSpace checks whether the employee is eligible. If they are, it marks the shift claimed and posts a confirmation for the requester and the Manager in the designated GroupMe group. This check uses fixed rules in code, not the AI model.
 
 Eligibility rules (all must be true):
 
@@ -32,7 +32,7 @@ Eligibility rules (all must be true):
 - **Contents and format:** The `employees` and `schedule` tables in our Supabase database, kept up to date by the Manager
 - **Source:** Manager
 
-- **If a required input is missing or invalid:** Do not claim the shift. Show the employee an error message and notify the Manager in Teams.
+- **If a required input is missing or invalid:** Do not claim the shift. Show the employee an error message and flag the issue on the Manager dashboard.
 
 ## 3. Outputs
 
@@ -41,7 +41,7 @@ Eligibility rules (all must be true):
 - **Output name:** Claimed Shift Record
 - **Contents and format:** The `shift_requests` row updated with status "claimed," the claiming employee's ID, and the claimed timestamp.
 - **Next task or recipient:** END · Complete Workflow
-- **Complete when:** The database confirms the update and the Teams notifications are sent to the requesting employee and the Manager.
+- **Complete when:** The database confirms the update and the bot posts the confirmation in the designated GroupMe group.
 
 ### Output 2
 
@@ -52,7 +52,7 @@ Eligibility rules (all must be true):
 
 A database rule only updates a shift if its status is still "open," so two employees can never claim the same shift.
 
-If a shift is still open 24 hours before it starts, ShiftSpace notifies the Manager in Teams.
+If a shift is still open 24 hours before it starts, the bot posts a reminder for the Manager in the designated GroupMe group.
 
 ## 4. Planned Tools
 
@@ -67,17 +67,17 @@ If a shift is still open 24 hours before it starts, ShiftSpace notifies the Mana
 - **Task timeout:** 10 seconds
 - **Maximum retries:** 1
 - **Retry only when:** The database connection times out
-- **On timeout, exhausted retries, or an error that cannot be retried:** Leave the shift open, show the employee an error, and notify the Manager in Teams
+- **On timeout, exhausted retries, or an error that cannot be retried:** Leave the shift open, show the employee an error, and flag the issue on the Manager dashboard.
 
 ### Tool 2
 
-- **Tool name:** Send-TeamsNotification
-- **Input:** Claimed Shift Record
-- **Output:** Teams messages to the requesting employee and the Manager
-- **Implementation Route:** Microsoft Teams (Microsoft Graph API)
-- **Integration approach:** Microsoft sign-in (OAuth)
-- **Role in this task:** Tells the requester and the Manager who is covering the shift
+- **Tool name:** Send-GroupMeNotification
+- **Input:** A Claimed Shift Record or an open shift due for a reminder
+- **Output:** A confirmation or reminder posted in the designated GroupMe group. Include the shift date and time and, for confirmations, who claimed it. Keep coverage reasons and private details on the dashboard.
+- **Implementation Route:** GroupMe Bot API (`POST /bots/post`)
+- **Integration approach:** GroupMe bot ID stored in Supabase Edge Function Secrets
+- **Role in this task:** Confirms who is covering a shift or reminds the Manager it still needs coverage
 - **Task timeout:** 10 seconds
 - **Maximum retries:** 2
-- **Retry only when:** The Teams API times out or returns a temporary error
-- **On timeout, exhausted retries, or an error that cannot be retried:** Keep the shift claimed and show the Manager a "notification failed" flag on the dashboard
+- **Retry only when:** GroupMe returns a temporary error that confirms the post was rejected. If delivery is uncertain, record the status for the Manager to check before resending.
+- **On timeout, exhausted retries, or an error that cannot be retried:** Preserve the shift status and show the Manager the notification delivery status on the dashboard.

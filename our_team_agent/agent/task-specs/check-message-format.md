@@ -26,7 +26,7 @@ Format rules:
 - **Contents and format:** JSON object containing extracted fields: employee first name (string), employee last initial (single character), shift date (YYYY-MM-DD), shift time (start and end time), and coverage reason category (school, personal, family, or other)
 - **Source:** T1 Sort Shift Coverage Information
 
-- **If a required input is missing or invalid:** Send a reply in the Teams chat listing what was missing or wrong and showing the correct format (STOP1). The run ends, and the employee's resent message starts a new run at T1.
+- **If a required input is missing or invalid:** Post a reply in the designated GroupMe group listing the fields to fix and showing the correct format, with no coverage reason or private details (STOP1). The run ends, and the employee's resent message starts a new run at T1.
 
 ## 3. Outputs
 
@@ -40,9 +40,9 @@ Format rules:
 ### Output 2
 
 - **Output name:** Format Error Reply
-- **Contents and format:** Teams message to the employee listing each field that failed and the correct format.
+- **Contents and format:** GroupMe group post for the employee listing each field that failed and the correct format.
 - **Next task or recipient:** Employee (STOP1)
-- **Complete when:** The reply is posted in the Teams chat.
+- **Complete when:** The reply is posted in the designated GroupMe group.
 
 ## 4. Planned Tools
 
@@ -57,17 +57,17 @@ Format rules:
 - **Task timeout:** 5 seconds
 - **Maximum retries:** 1
 - **Retry only when:** The function call times out
-- **On timeout, exhausted retries, or an error that cannot be retried:** Log the failure and notify the Manager in Teams
+- **On timeout, exhausted retries, or an error that cannot be retried:** Log the failure and flag the issue on the Manager dashboard.
 
 ### Tool 2
 
-- **Tool name:** Send-TeamsReply
+- **Tool name:** Send-GroupMeReply
 - **Input:** Format Error Reply text
-- **Output:** Message posted in the Teams chat
-- **Implementation Route:** Microsoft Teams (Microsoft Graph API)
-- **Integration approach:** Microsoft sign-in (OAuth)
+- **Output:** Message posted in the designated GroupMe group
+- **Implementation Route:** GroupMe Bot API (`POST /bots/post`)
+- **Integration approach:** GroupMe bot ID stored in Supabase Edge Function Secrets
 - **Role in this task:** Tells the employee how to fix their request
 - **Task timeout:** 10 seconds
 - **Maximum retries:** 2
-- **Retry only when:** The Teams API times out or returns a temporary error
-- **On timeout, exhausted retries, or an error that cannot be retried:** Log the failure and notify the Manager
+- **Retry only when:** GroupMe returns a temporary error that confirms the post was rejected. If delivery is uncertain, record the status for the Manager to check before resending.
+- **On timeout, exhausted retries, or an error that cannot be retried:** Log the failure and flag the issue on the Manager dashboard.

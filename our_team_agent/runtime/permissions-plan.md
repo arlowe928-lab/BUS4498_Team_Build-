@@ -2,7 +2,7 @@
 
 Written in plain words with the BUS 4498 Agent Builder Kit. Our AI assistant builds it following `runtime/permission-rules.md`. Where this plan and our task specifications disagree, this plan wins.
 
-- Agent: ShiftSpace reads shift coverage requests that employees post in their work chat, checks that each one includes a date, time and reason, and adds valid requests to a shared calendar dashboard so coworkers can see which shifts still need coverage. (`our_team_agent`)
+- Agent: ShiftSpace reads shift coverage requests that employees post in the designated employee GroupMe group, checks that each one includes a date, time and reason, and adds valid requests to a shared calendar dashboard so coworkers can see which shifts still need coverage. (`our_team_agent`)
 - Owner, who answers for this agent: Michael Hong
 - Written on: November 8, 2026
 
@@ -10,10 +10,10 @@ Written in plain words with the BUS 4498 Agent Builder Kit. Our AI assistant bui
 
 | # | Action |
 |---|---|
-| 1 | Read “Copilot:” coverage requests in the Teams chat and pull out the shift details. |
-| 2 | Check the format and reply in Teams when something is missing or wrong. |
+| 1 | Read “ShiftSpace:” coverage requests from employee messages in the designated GroupMe group and pull out the shift details. |
+| 2 | Check the format and post a format reply in the designated GroupMe group when something is missing or wrong, or when a new message repeats an already-listed request. |
 | 3 | Save valid requests to the database and show them on the dashboard. |
-| 4 | Mark a shift claimed when the employee passes every eligibility rule, and notify the requester and the Manager in Teams. |
+| 4 | Mark a shift claimed when the employee passes every eligibility rule, and post a claim confirmation for the requester and the Manager in the designated GroupMe group. |
 
 ## 2. May, with a limit
 
@@ -21,7 +21,7 @@ Written in plain words with the BUS 4498 Agent Builder Kit. Our AI assistant bui
 |---|---|---|---|---|
 | 1 | Use the AI model to read a message | Up to 3 AI requests per message | Fixed: only the builders change it | Only the builders, by changing the code |
 | 2 | Retry a failed AI or database call | Up to 2 retries per call, 30 seconds per task | Fixed: only the builders change it | Only the builders, by changing the code |
-| 3 | Alert the Manager about unclaimed shifts | When a shift is still open 24 hours before it starts | A number a reviewer can change in the app | A signed-in reviewer, in the app, with a reason |
+| 3 | Post a reminder for the Manager in the designated GroupMe group about unclaimed shifts | When a shift is still open 24 hours before it starts | A number a reviewer can change in the app | A signed-in reviewer, in the app, with a reason |
 
 ## 3. Ask first (hold for a person)
 
@@ -39,10 +39,10 @@ Written in plain words with the BUS 4498 Agent Builder Kit. Our AI assistant bui
 | 1 | Let an employee claim a shift they’re not eligible for, or their own shift | Code and a database rule |
 | 2 | Let two employees claim the same shift | A database rule |
 | 3 | Save the same coverage request twice | A database rule |
-| 4 | Send the same Teams notification twice | Code and a database rule |
+| 4 | Send the same GroupMe notification twice | Code and a database rule |
 | 5 | Show employees anyone’s coverage reason | A database rule |
 | 6 | Let anyone but the Manager edit or delete a shift record | A database rule |
-| 7 | Message anyone outside the team’s Teams chat | Code |
+| 7 | Send a bot message outside the designated employee GroupMe group, or include a coverage reason or private review details in a group post | Code |
 
 ## 5. Who signs off
 
@@ -54,7 +54,7 @@ Written in plain words with the BUS 4498 Agent Builder Kit. Our AI assistant bui
 
 ## The off switch
 
-The Manager or the builders (Michael Hong and Ethan Arlow) can pause ShiftSpace with a Paused switch on the dashboard. While paused, it doesn’t read Teams messages, post shifts, or accept claims.
+The Manager or the builders (Michael Hong and Ethan Arlow) can pause ShiftSpace with a Paused switch on the dashboard. While paused, it doesn’t process incoming GroupMe messages, send GroupMe posts, post shifts, or accept claims.
 
 ## How mistakes are reported
 
