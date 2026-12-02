@@ -57,10 +57,26 @@ async function readMessage(request: Request): Promise<unknown> {
 
 export function createHandler(options: Options) {
   const { callbackSecret, groupId, enabled, saveReceipt } = options;
-  const configured = Boolean(
-    callbackSecret && secretPattern.test(callbackSecret) &&
-      groupId && idPattern.test(groupId) && saveReceipt,
-  );
+  const configurationIssues: string[] = [];
+  if (!callbackSecret || !secretPattern.test(callbackSecret)) {
+    configurationIssues.push("GROUPME_WEBHOOK_SECRET is missing or invalid");
+  }
+  if (!groupId || !idPattern.test(groupId)) {
+    configurationIssues.push("GROUPME_GROUP_ID is missing or invalid");
+  }
+  if (!saveReceipt) {
+    configurationIssues.push("Supabase database credentials are unavailable");
+  }
+  const configured = configurationIssues.length === 0;
+  if (!enabled) {
+    configurationIssues.push("GROUPME_WEBHOOK_ENABLED is not set to true");
+  }
+  if (configurationIssues.length > 0) {
+    console.warn(
+      "GroupMe webhook configuration:",
+      configurationIssues.join(", "),
+    );
+  }
   const reply = (statusCode: number, body: Record<string, unknown>) =>
     Response.json(body, { status: statusCode, headers });
 
