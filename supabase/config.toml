@@ -1,0 +1,2 @@
+[functions.groupme-webhook]
+verify_jwt = false
