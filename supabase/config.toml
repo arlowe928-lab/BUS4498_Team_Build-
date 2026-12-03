@@ -1,2 +1,5 @@
 [functions.groupme-webhook]
 verify_jwt = false
+
+[functions.extract-shift-details]
+verify_jwt = false

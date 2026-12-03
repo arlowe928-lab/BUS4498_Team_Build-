@@ -1,0 +1,150 @@
+import Anthropic from "npm:@anthropic-ai/sdk@0.131.0";
+import { createClient } from "npm:@supabase/supabase-js@2.117.2";
+import { createHash, timingSafeEqual } from "node:crypto";
+import { getServerKey } from "../_shared/server-key.ts";
+import {
+  extractShift,
+  instructions,
+  InvalidModelOutput,
+  outputSchema,
+} from "./extraction.ts";
+
+const serverKey = getServerKey();
+const url = Deno.env.get("SUPABASE_URL");
+const model = "claude-sonnet-5-5";
+const apiKey = Deno.env.get("Claude_API_Key")?.trim();
+const expectedGroup = Deno.env.get("GROUPME_GROUP_ID");
+const enabled = Deno.env.get("GROUPME_WEBHOOK_ENABLED") === "true";
+const database = url && serverKey
+  ? createClient(url, serverKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+  : undefined;
+const claude = apiKey ? new Anthropic({ apiKey, maxRetries: 0 }) : undefined;
+const idPattern = /^[A-Za-z0-9_-]{1,128}$/;
+const headers = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
+  "access-control-allow-headers": "content-type, apikey",
+  "cache-control": "no-store",
+};
+
+function reply(statusCode: number, status: string) {
+  return Response.json({ ok: statusCode < 400, status }, {
+    status: statusCode,
+    headers,
+  });
+}
+
+function authorized(request: Request): boolean {
+  const supplied = request.headers.get("apikey");
+  if (!supplied || !serverKey) return false;
+  const digest = (value: string) => createHash("sha256").update(value).digest();
+  return timingSafeEqual(digest(supplied), digest(serverKey));
+}
+
+Deno.serve(async (request) => {
+  const started = Date.now();
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers });
+  }
+  if (request.method === "GET") {
+    return Response.json({
+      ok: true,
+      ready: Boolean(database && claude && expectedGroup && enabled),
+    }, { headers });
+  }
+  if (request.method !== "POST") return reply(405, "method_not_allowed");
+  if (!authorized(request)) return reply(401, "unauthorized");
+  if (!enabled) return reply(503, "paused");
+  if (!database || !claude || !expectedGroup) {
+    return reply(503, "unavailable");
+  }
+
+  let input: Record<string, unknown>;
+  try {
+    const value: unknown = await request.json();
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      return reply(400, "invalid_message");
+    }
+    input = value as Record<string, unknown>;
+  } catch {
+    return reply(400, "invalid_json");
+  }
+
+  if (
+    input.group_id !== expectedGroup || typeof input.message_id !== "string" ||
+    !idPattern.test(input.message_id) || typeof input.text !== "string" ||
+    !input.text.startsWith("ShiftSpace:")
+  ) {
+    return reply(400, "invalid_message");
+  }
+
+  const receipt = { p_group_id: expectedGroup, p_message_id: input.message_id };
+  try {
+    const startedRun = await database.rpc("start_shift_extraction", {
+      ...receipt,
+      p_model: model,
+    })
+      .abortSignal(AbortSignal.timeout(2_000));
+    if (startedRun.error) throw startedRun.error;
+    if (startedRun.data !== true) return reply(200, "duplicate");
+
+    const outcome = await extractShift(input.text, started + 25_000, {
+      reserveCall: async (signal) => {
+        const { data, error } = await database.rpc(
+          "reserve_shift_extraction_call",
+          receipt,
+        ).abortSignal(signal);
+        if (error) throw error;
+        return data === true;
+      },
+      readModel: async (text, signal) => {
+        const result = await claude.messages.create({
+          model,
+          max_tokens: 400,
+          system: instructions,
+          messages: [{ role: "user", content: text }],
+          output_config: {
+            format: { type: "json_schema", schema: outputSchema },
+          },
+        }, { signal, timeout: 10_000 });
+        if (result.stop_reason === "refusal") {
+          throw new Error("Model refused extraction");
+        }
+        const content = result.content.find((block) => block.type === "text");
+        if (result.stop_reason === "max_tokens" || !content) {
+          throw new InvalidModelOutput();
+        }
+        return content.text;
+      },
+      isTimeout: (error) =>
+        error instanceof Anthropic.APIConnectionTimeoutError,
+    });
+
+    const finish = () =>
+      database.from("shift_extractions")
+        .update({ ...outcome, finished_at: new Date().toISOString() })
+        .eq("group_id", receipt.p_group_id)
+        .eq("message_id", receipt.p_message_id)
+        .eq("status", "processing")
+        .abortSignal(
+          AbortSignal.timeout(
+            Math.min(2_000, Math.max(1, started + 29_000 - Date.now())),
+          ),
+        );
+    const result = await finish();
+    if (result.error && Date.now() < started + 29_000) {
+      const retry = await finish();
+      if (retry.error) throw retry.error;
+    } else if (result.error) {
+      throw result.error;
+    }
+
+    console.info("Shift extraction", outcome.status, outcome.reason ?? "");
+    return reply(200, "accepted");
+  } catch {
+    console.error("Shift extraction could not be saved");
+    return reply(503, "unavailable");
+  }
+});

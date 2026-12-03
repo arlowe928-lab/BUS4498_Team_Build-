@@ -9,7 +9,7 @@ type Options = {
   callbackSecret: string | undefined;
   groupId: string | undefined;
   enabled: boolean;
-  saveReceipt?: (receipt: Receipt) => Promise<boolean>;
+  saveReceipt?: (receipt: Receipt, messageText: string) => Promise<boolean>;
 };
 
 const idPattern = /^[A-Za-z0-9_-]{1,128}$/;
@@ -65,7 +65,7 @@ export function createHandler(options: Options) {
     configurationIssues.push("GROUPME_GROUP_ID is missing or invalid");
   }
   if (!saveReceipt) {
-    configurationIssues.push("Supabase database credentials are unavailable");
+    configurationIssues.push("Supabase extraction connection is unavailable");
   }
   const configured = configurationIssues.length === 0;
   if (!enabled) {
@@ -143,12 +143,12 @@ export function createHandler(options: Options) {
       const inserted = await saveReceipt({
         group_id: groupId,
         message_id: event.id,
-      });
+      }, event.text);
       const status = inserted ? "accepted" : "duplicate";
       console.info("GroupMe callback", status);
       return reply(200, { ok: true, status });
     } catch {
-      console.error("GroupMe callback receipt write failed");
+      console.error("GroupMe callback extraction handoff failed");
       return reply(503, { ok: false, status: "unavailable" });
     }
   };
