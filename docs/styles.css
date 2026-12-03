@@ -21,7 +21,42 @@ body {
     radial-gradient(circle at 41% 77%, #adc6d745 0.6px, transparent 1.8px);
   background-size: 267px 223px, 337px 269px, 309px 327px;
 }
-.shell { max-width: 83rem; margin: auto; padding: 0 clamp(1rem, 4vw, 4rem) 3rem; }
+/* Sparse, dim trails behind the calendar and sign-in controls. */
+body::before, body::after {
+  content: "";
+  position: fixed;
+  width: clamp(2.5rem, 7vw, 5rem);
+  height: 2px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent, #9bcfc74d 75%, #def9f6);
+  pointer-events: none;
+  opacity: 0;
+}
+body::before {
+  top: 18%;
+  left: 15%;
+  animation: shooting-star 16s linear infinite -1s;
+}
+body::after {
+  top: 51%;
+  left: 57%;
+  animation: shooting-star 19s linear infinite -10s;
+}
+@keyframes shooting-star {
+  0% { transform: translate(0, 0) rotate(24deg); opacity: 0; }
+  3% { opacity: .48; }
+  9%, 100% { transform: translate(19vw, 8.5vw) rotate(24deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body::before, body::after { animation: none; }
+}
+.shell {
+  position: relative;
+  z-index: 1;
+  max-width: 83rem;
+  margin: auto;
+  padding: 0 clamp(1rem, 4vw, 4rem) 3rem;
+}
 .topbar {
   display: flex;
   align-items: center;
