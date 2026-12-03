@@ -9,7 +9,7 @@
 
 ## 1. Task Description
 
-ShiftSpace saves each verified coverage request to the `shift_requests` table in our Supabase (PostgreSQL) database with the status "open."
+ShiftSpace saves each verified coverage request to the `shift_requests` table in our Supabase (PostgreSQL) database with the status "open." After saving a new request, ShiftBot posts “Hi! Jamie, your shift has successfully launched into space 🚀!” in the designated GroupMe group, using the first name on the saved shift.
 
 ## 2. Inputs
 
@@ -30,7 +30,7 @@ ShiftSpace saves each verified coverage request to the `shift_requests` table in
 - **Next task or recipient:** T4 Move Information from Database to Dashboard
 - **Complete when:** The database confirms the insert and returns the new shift ID.
 
-A database rule prevents saving the same request twice (same employee, date, and start time).
+A database rule prevents saving the same request twice (same employee, date, and start time). ShiftBot reserves each saved-request confirmation before sending, so a repeat delivery cannot post it again. The confirmation leaves out coverage reasons.
 
 ## 4. Planned Tools
 

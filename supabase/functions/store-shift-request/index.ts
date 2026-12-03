@@ -90,9 +90,11 @@ async function storeShift(
   return null;
 }
 
-async function postDuplicateReply(
+async function postStorageReply(
   client: NonNullable<typeof database>,
   reference: Reference,
+  status: "stored" | "duplicate",
+  shiftId: string,
 ) {
   try {
     // A committed reservation is required before any outbound attempt. An
@@ -105,16 +107,30 @@ async function postDuplicateReply(
         failure_reason: "groupme_delivery_unconfirmed",
       })
       .match(reference)
-      .eq("status", "duplicate")
+      .eq("status", status)
       .eq("reply_status", "pending")
       .select("message_id")
       .abortSignal(AbortSignal.timeout(3_000));
     if (claimError) throw claimError;
     if (claimed.length === 0) return;
 
-    const delivery = await sendGroupMeReply(botId, duplicateReply);
+    let message = duplicateReply;
+    if (status === "stored") {
+      const { data, error } = await client.from("shift_requests").select(
+        "first_name",
+      )
+        .eq("shift_id", shiftId).abortSignal(AbortSignal.timeout(2_000))
+        .maybeSingle();
+      if (error) console.warn("Stored shift greeting name could not be loaded");
+      const firstName = data?.first_name?.trim() ?? "";
+      const greeting = /^[\p{L}][\p{L}\p{M} .’'-]{0,49}$/u.test(firstName)
+        ? "Hi! " + firstName + ", your"
+        : "Hi! Your";
+      message = greeting + " shift has successfully launched into space 🚀!";
+    }
+    const delivery = await sendGroupMeReply(botId, message);
     if (delivery.failure_reason) {
-      console.error("Duplicate shift reply failed", delivery.failure_reason);
+      console.error("Shift storage reply failed", delivery.failure_reason);
     }
     const { error } = await client.from("shift_storage_results")
       .update(delivery)
@@ -123,7 +139,7 @@ async function postDuplicateReply(
       .abortSignal(AbortSignal.timeout(3_000));
     if (error) throw error;
   } catch {
-    console.error("Duplicate shift reply state could not be recorded");
+    console.error("Shift storage reply state could not be recorded");
   }
 }
 
@@ -167,8 +183,19 @@ Deno.serve(async (request) => {
   if (result.storage_status === "source_missing") {
     return reply(409, "source_missing");
   }
-  if (result.storage_status === "duplicate") {
-    EdgeRuntime.waitUntil(postDuplicateReply(database, reference));
+  if (
+    (result.storage_status === "stored" ||
+      result.storage_status === "duplicate") &&
+    result.stored_shift_id
+  ) {
+    EdgeRuntime.waitUntil(
+      postStorageReply(
+        database,
+        reference,
+        result.storage_status,
+        result.stored_shift_id,
+      ),
+    );
   }
   return reply(200, result.storage_status, {
     shift_id: result.stored_shift_id,

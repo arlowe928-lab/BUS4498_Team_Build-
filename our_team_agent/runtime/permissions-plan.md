@@ -12,7 +12,7 @@ Written in plain words with the BUS 4498 Agent Builder Kit. Our AI assistant bui
 |---|---|
 | 1 | Read “ShiftSpace:” coverage requests from employee messages in the designated GroupMe group and pull out the shift details. |
 | 2 | Check the format and post a format reply in the designated GroupMe group when something is missing or wrong, or when a new message repeats an already-listed request. |
-| 3 | Save valid requests to the database and show them on the dashboard. |
+| 3 | Save valid requests to the database, confirm each new save once in the designated GroupMe group, and show the requests on the dashboard. |
 | 4 | Mark a shift claimed when the employee passes every eligibility rule, and post a claim confirmation for the requester and the Manager in the designated GroupMe group. |
 | 5 | Reject messages that list multiple shifts and post one fixed GroupMe reply showing how to resend one shift per message. For other requests T1 holds, post one fixed explanation. Leave employee details and coverage reasons out of these replies. |
 
