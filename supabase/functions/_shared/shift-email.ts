@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.117.2";
+import { reminderSkill } from "./shift-coverage-reminder-skill.ts";
 
 type ShiftEmail = {
   id: string;
@@ -17,6 +18,16 @@ function emailParagraph(text: string): string {
   return `<p style="margin:0 0 16px">${escaped}</p>`;
 }
 
+function readReminderCopy() {
+  const intro = reminderSkill.match(/^- Greeting: (.+)$/m)?.[1];
+  const responsibility = reminderSkill.match(/^- Responsibility: (.+)$/m)?.[1];
+  const signOff = reminderSkill.match(/^- Sign-off: (.+)$/m)?.[1];
+  if (!intro || !responsibility || !signOff) {
+    throw new Error("Missing coverage reminder Skill copy");
+  }
+  return { intro, responsibility, signOff };
+}
+
 export async function sendShiftEmail(
   email: ShiftEmail,
   sender: string,
@@ -24,13 +35,22 @@ export async function sendShiftEmail(
   send = fetch,
 ): Promise<DeliveryStatus> {
   const reminder = email.subject === "ShiftSpace coverage reminder";
-  const intro = reminder
-    ? "Hi there! 🌙 Here's a quick reminder as your shift gets closer."
-    : "Good news from ShiftSpace! 🚀";
-  const signOff = reminder
-    ? "Thanks for keeping your team in the loop. ✨"
-    : "Thanks for helping your team stay in orbit. 🪐";
-  const paragraphs = [intro, email.message, signOff + "\n— ShiftSpace"];
+  let paragraphs: string[];
+  if (reminder) {
+    const { intro, responsibility, signOff } = readReminderCopy();
+    paragraphs = [
+      intro,
+      email.message,
+      responsibility,
+      signOff + "\n— ShiftSpace",
+    ];
+  } else {
+    paragraphs = [
+      "Good news from ShiftSpace! 🚀",
+      email.message,
+      "Thanks for helping your team stay in orbit. 🪐\n— ShiftSpace",
+    ];
+  }
   const footer =
     `<img src="${logoUrl}" width="56" height="56" alt="ShiftSpace logo" style="display:block;border:0">`;
   const body = JSON.stringify({
