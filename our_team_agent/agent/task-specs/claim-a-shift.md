@@ -11,11 +11,12 @@
 
 An employee signs in to the ShiftSpace dashboard, clicks Claim on an open shift, and enters their first name and last initial. They can cover the entire available time or select a start and end time within it. A successful claim takes only those hours off the calendar. The original shift becomes claimed when all of its hours are covered. ShiftBot posts the exact hours and who claimed them in the designated GroupMe group. Supabase checks eligibility with fixed rules.
 
+Employees are responsible for checking their own availability before claiming.
+
 Eligibility rules (all must be true):
 
 - The employee is signed in and on the active employee roster. The first name and last initial entered must match the roster entry linked to that account.
 - The employee is not the person who requested coverage.
-- The selected hours do not overlap the employee’s scheduled work or existing claims. The Manager maintains the schedule and confirms which dates it covers.
 - The selected hours are still open. Back-to-back coverage is allowed.
 
 ## 2. Inputs
@@ -28,11 +29,11 @@ Eligibility rules (all must be true):
 
 ### Input 2
 
-- **Input name:** Employee Roster and Schedule
-- **Contents and format:** The `employees` and `schedule` tables in our Supabase database, kept up to date by the Manager
+- **Input name:** Employee Roster
+- **Contents and format:** The `employees` table in Supabase, kept up to date by the Manager
 - **Source:** Manager
 
-- **If a required input is missing or invalid:** Hold the claim for the Manager if roster or schedule information is missing. Keep the selected hours open. The Manager can recheck eligibility after fixing the records or decline the claim. Other invalid inputs show an error and can be flagged on the Manager dashboard.
+- **If a required input is missing or invalid:** Hold the claim for the Manager if the roster entry is missing. Keep the selected hours open. The Manager can recheck eligibility after fixing the records or decline the claim. Other invalid inputs show an error and can be flagged on the Manager dashboard.
 
 ## 3. Outputs
 
@@ -59,7 +60,7 @@ If a shift is still open 24 hours before it starts, the bot posts a reminder for
 ### Tool 1
 
 - **Tool name:** Claim-Shift
-- **Input:** Claim Request, Employee Roster and Schedule
+- **Input:** Claim Request, Employee Roster
 - **Output:** Claimed Shift Record or Not Eligible Message
 - **Implementation Route:** Code function (Supabase Edge Function)
 - **Integration approach:** API key stored in Supabase Secrets

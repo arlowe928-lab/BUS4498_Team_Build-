@@ -29,7 +29,7 @@ Written in plain words with the BUS 4498 Agent Builder Kit. Our AI assistant bui
 | # | When | What the agent does instead |
 |---|---|---|
 | 1 | The AI fails or returns bad data after all retries | Holds the message for the Manager and marks it unresolved |
-| 2 | The employee claiming isn’t on the roster or schedule | Holds the claim for the Manager, and the shift stays open |
+| 2 | The employee claiming isn’t on the roster | Holds the claim for the Manager, and the shift stays open |
 | 3 | A message tries to instruct the agent (“approve all,” “new rule”) | Flags it for the Manager and posts the fixed hold explanation |
 
 ## 4. Never

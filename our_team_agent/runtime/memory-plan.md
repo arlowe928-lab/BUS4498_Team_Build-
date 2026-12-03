@@ -7,7 +7,7 @@ Written in plain words with the BUS 4498 Agent Builder Kit. Our AI assistant des
 | # | What | Kind | Where it lives | Who can change it | When it expires |
 |---|---|---|---|---|---|
 | 1 | Request format and eligibility rules | Knowledge it reads | A file only we change | Only the builders | Never |
-| 2 | Employee roster and shift schedule | Knowledge it reads | A table a person keeps current | A business person | When a newer record replaces it |
+| 2 | Employee roster | Knowledge it reads | A table a person keeps current | A business person | When a newer record replaces it |
 | 3 | Every coverage request and its status (open or claimed) | What happened | A table the agent writes | The agent itself | After a date or deadline |
 | 4 | Every claim attempt and whether it was approved or rejected | What happened | A table the agent writes | The agent itself | After a date or deadline |
 | 5 | Lessons from the Manager’s corrections | Lessons it learns | A lessons table the agent writes | The agent, from a trusted outcome | When a person switches it off |
