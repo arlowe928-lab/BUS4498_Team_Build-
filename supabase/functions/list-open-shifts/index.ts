@@ -1,9 +1,12 @@
-import { createClient } from "npm:@supabase/supabase-js@2.117.2";
+import {
+  createClient,
+  type PostgrestError,
+} from "npm:@supabase/supabase-js@2.117.2";
 import { getServerKey } from "../_shared/server-key.ts";
 
 const PACIFIC = "America/Los_Angeles";
 const READ_BUDGET_MS = 9_000;
-const PAGE_SIZE = 500;
+const PAGE_SIZE = 200;
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
@@ -11,9 +14,21 @@ const CORS = {
   "Cache-Control": "no-store",
 };
 
+type Segment = {
+  shift_id: string;
+  first_name: string;
+  last_initial: string;
+  shift_date: string;
+  start_time: string;
+  end_time: string;
+  coverage_reason: string;
+  status: string;
+  created_at: string;
+};
+
 type Issue = {
   issue_key: string;
-  kind: "invalid_shift" | "load_failed";
+  kind: "invalid_shift" | "load_failed" | "claim_issue";
   shift_id: string | null;
   last_seen_at: string;
 };
@@ -97,16 +112,20 @@ Deno.serve(async (request) => {
   async function readDashboard(signal: AbortSignal) {
     const shifts = [];
     const flags: Issue[] = [];
-    for (let offset = 0;; offset += PAGE_SIZE) {
-      const { data, error } = await db.from("shift_requests")
-        .select(
-          "shift_id, first_name, last_initial, shift_date, start_time, end_time, coverage_reason, status, created_at",
-        )
-        .eq("status", "open").gte("shift_date", from).lt("shift_date", until)
-        .order("shift_date").order("start_time").order("shift_id")
-        .range(offset, offset + PAGE_SIZE - 1).abortSignal(signal);
+    let after: string | null = null;
+    while (true) {
+      const { data, error }: {
+        data: { segments: Segment[]; next: string | null } | null;
+        error: PostgrestError | null;
+      } = await db.rpc("open_shift_segments", {
+        p_from: from,
+        p_until: until,
+        p_after: after,
+        p_limit: PAGE_SIZE,
+      }).abortSignal(signal);
       if (error) return { error };
-      for (const row of data) {
+      if (!data) break;
+      for (const row of data.segments) {
         if (
           !row.shift_id || !row.first_name?.trim() ||
           Array.from(row.last_initial?.trim() ?? "").length !== 1 ||
@@ -127,23 +146,58 @@ Deno.serve(async (request) => {
           continue;
         }
         shifts.push({
+          id: row.shift_id,
           date: row.shift_date,
-          start: row.start_time.slice(0, 5),
-          end: row.end_time.slice(0, 5),
+          start: row.start_time,
+          end: row.end_time,
           requester: `${row.first_name.trim()} ${row.last_initial.trim()}.`,
           ...(role === "manager" ? { reason: row.coverage_reason } : {}),
         });
       }
-      if (data.length < PAGE_SIZE) break;
+      if (!data.next) break;
+      after = data.next;
     }
 
+    shifts.sort((a, b) =>
+      a.date.localeCompare(b.date) || a.start.localeCompare(b.start)
+    );
     if (!reviewer) return { shifts, flags, issues: [] };
-    const { data: issues, error } = await db.from("shift_dashboard_issues")
-      .select("issue_key, kind, shift_id, last_seen_at")
-      .order("last_seen_at", { ascending: false }).limit(20).abortSignal(
-        signal,
-      );
-    return error ? { error, flags } : { shifts, flags, issues };
+    const [issues, holds, notifications, reminder] = await Promise.all([
+      db.from("shift_dashboard_issues").select(
+        "issue_key, kind, shift_id, last_seen_at",
+      )
+        .order("last_seen_at", { ascending: false }).limit(20).abortSignal(
+          signal,
+        ),
+      db.from("shift_claim_attempts")
+        .select(
+          "id, first_name, last_initial, shift_id, start_time, end_time, result",
+        )
+        .neq("result", "claimed").is("reviewed_at", null)
+        .order("created_at").limit(30).abortSignal(signal),
+      db.from("shift_notifications").select(
+        "shift_id, claim_id, reply_status, created_at",
+      )
+        .in("reply_status", ["failed", "uncertain"])
+        .order("created_at", { ascending: false }).limit(20).abortSignal(
+          signal,
+        ),
+      db.from("shift_reminder_settings").select("hours_before")
+        .eq("singleton", true).abortSignal(signal).single(),
+    ]);
+    const error = issues.error ?? holds.error ?? notifications.error ??
+      reminder.error;
+    return error ? { error, flags } : {
+      shifts,
+      flags,
+      issues: issues.data ?? [],
+      review: {
+        holds: holds.data ?? [],
+        notifications: notifications.data ?? [],
+        hours: reminder.data?.hours_before,
+        canApprove: role === "manager",
+      },
+    };
   }
 
   function recordIssues(issues: Issue[]) {
@@ -165,7 +219,7 @@ Deno.serve(async (request) => {
     if (remaining < 1) break;
     const signal = AbortSignal.timeout(Math.floor(remaining / (3 - attempt)));
     const result = await readDashboard(signal);
-    if (!result.error) {
+    if (!result.error && result.flags && result.issues) {
       recordIssues(result.flags);
       const current = new Map(
         result.flags.map((flag) => [flag.issue_key, flag]),
@@ -177,13 +231,16 @@ Deno.serve(async (request) => {
         month: from,
         shifts: result.shifts,
         ...(reviewer
-          ? { issues: Array.from(current.values()).slice(0, 20) }
+          ? {
+            issues: Array.from(current.values()).slice(0, 20),
+            review: result.review,
+          }
           : {}),
       });
     }
-    const { code, message } = result.error;
+    const { code, message } = result.error ?? {};
     const timedOut = signal.aborted || code === "PGRST003" ||
-      (code === "57014" && /timeout/i.test(message));
+      (code === "57014" && /timeout/i.test(message ?? ""));
     if (!timedOut || attempt === 2) {
       recordIssues(result.flags ?? []);
       break;

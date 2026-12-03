@@ -31,6 +31,7 @@
         <h1 id="month"></h1>
         <p>Pacific time</p>
       </div>
+      <p id="claim-notice" role="status" aria-live="polite"></p>
       <div class="weekdays" aria-hidden="true">
         <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
       </div>
@@ -39,8 +40,39 @@
       <section id="review" class="review" aria-labelledby="review-title" hidden>
         <h2 id="review-title">Dashboard issues</h2>
         <ul id="issues"></ul>
+        <div id="claim-review"></div>
+        <form id="reminder-form" hidden>
+          <h3>GroupMe reminder</h3>
+          <label>Hours before the shift <input name="hours" type="number" min="1" required></label>
+          <label>Reason for the change <input name="reason" maxlength="500" required></label>
+          <button type="submit">Save reminder time</button>
+        </form>
       </section>
     </section>
   </main>
+  <dialog id="claim-dialog" aria-labelledby="claim-title">
+    <form id="claim-form">
+      <h2 id="claim-title">Claim a shift</h2>
+      <p id="claim-window"></p>
+      <label>First name <input name="first" autocomplete="given-name" maxlength="80" required></label>
+      <label>Last initial <input name="initial" maxlength="2" required></label>
+      <label>Coverage
+        <select name="coverage">
+          <option value="full">All available hours</option>
+          <option value="partial">Part of these hours</option>
+        </select>
+      </label>
+      <fieldset id="claim-times" hidden>
+        <legend>Hours to cover (Pacific time)</legend>
+        <label>Start time <input name="start" type="time"></label>
+        <label>End time <input name="end" type="time"></label>
+      </fieldset>
+      <p id="claim-feedback" role="status"></p>
+      <div class="claim-actions">
+        <button id="claim-cancel" class="secondary" type="button">Cancel</button>
+        <button type="submit">Confirm claim</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

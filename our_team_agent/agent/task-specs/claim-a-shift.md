@@ -9,21 +9,21 @@
 
 ## 1. Task Description
 
-An employee signs in to the ShiftSpace dashboard and clicks Claim on an open shift. ShiftSpace checks whether the employee is eligible. If they are, it marks the shift claimed and posts a confirmation for the requester and the Manager in the designated GroupMe group. This check uses fixed rules in code, not the AI model.
+An employee signs in to the ShiftSpace dashboard, clicks Claim on an open shift, and enters their first name and last initial. They can cover the entire available time or select a start and end time within it. A successful claim takes only those hours off the calendar. The original shift becomes claimed when all of its hours are covered. ShiftBot posts the exact hours and who claimed them in the designated GroupMe group. Supabase checks eligibility with fixed rules.
 
 Eligibility rules (all must be true):
 
-- The employee is signed in and on the active employee roster.
+- The employee is signed in and on the active employee roster. The first name and last initial entered must match the roster entry linked to that account.
 - The employee is not the person who requested coverage.
-- The employee has no other shift that overlaps this shift's time, based on the schedule the Manager keeps in ShiftSpace.
-- The shift is still open.
+- The selected hours do not overlap the employee’s scheduled work or existing claims. The Manager maintains the schedule and confirms which dates it covers.
+- The selected hours are still open. Back-to-back coverage is allowed.
 
 ## 2. Inputs
 
 ### Input 1
 
 - **Input name:** Claim Request
-- **Contents and format:** Shift ID and the signed-in employee's ID
+- **Contents and format:** Shift ID, the signed-in employee's ID, first name, last initial, and the selected hours
 - **Source:** Employee, through the Claim button on the ShiftSpace dashboard
 
 ### Input 2
@@ -32,14 +32,14 @@ Eligibility rules (all must be true):
 - **Contents and format:** The `employees` and `schedule` tables in our Supabase database, kept up to date by the Manager
 - **Source:** Manager
 
-- **If a required input is missing or invalid:** Do not claim the shift. Show the employee an error message and flag the issue on the Manager dashboard.
+- **If a required input is missing or invalid:** Hold the claim for the Manager if roster or schedule information is missing. Keep the selected hours open. The Manager can recheck eligibility after fixing the records or decline the claim. Other invalid inputs show an error and can be flagged on the Manager dashboard.
 
 ## 3. Outputs
 
 ### Output 1
 
 - **Output name:** Claimed Shift Record
-- **Contents and format:** The `shift_requests` row updated with status "claimed," the claiming employee's ID, and the claimed timestamp.
+- **Contents and format:** A record of who claimed the selected hours and when, plus an updated `shift_requests` status once the original shift is fully covered. If several employees share coverage, each person’s ID and hours are recorded on their own claim.
 - **Next task or recipient:** END · Complete Workflow
 - **Complete when:** The database confirms the update and the bot posts the confirmation in the designated GroupMe group.
 
@@ -50,7 +50,7 @@ Eligibility rules (all must be true):
 - **Next task or recipient:** Employee (STOP2). The shift stays open.
 - **Complete when:** The message is shown.
 
-A database rule only updates a shift if its status is still "open," so two employees can never claim the same shift.
+The database checks and saves the claim in one transaction so two employees can never claim overlapping hours on the same shift.
 
 If a shift is still open 24 hours before it starts, the bot posts a reminder for the Manager in the designated GroupMe group.
 

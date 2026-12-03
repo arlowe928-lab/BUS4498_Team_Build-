@@ -90,3 +90,36 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--aqua); outl
   .day-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
   .shift-time, .requester, .reason { font-size: .9rem; }
 }
+
+.claim:not(:disabled) { background: var(--aqua); color: var(--space); }
+#claim-notice:not(:empty) { color: var(--aqua); margin-bottom: 1rem; }
+dialog {
+  width: min(28rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  border: 1px solid var(--line);
+  border-radius: .6rem;
+  padding: clamp(1rem, 4vw, 1.65rem);
+  color: var(--text);
+  background: var(--surface);
+}
+dialog::backdrop { background: #05070bcf; }
+#claim-form, #reminder-form { display: grid; gap: .8rem; }
+#reminder-form { max-width: 26rem; margin-top: 1.4rem; }
+#claim-form label, #reminder-form label { display: grid; gap: .28rem; font-size: .9rem; }
+#claim-form input, #claim-form select, #reminder-form input {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  padding: .55rem;
+  color: var(--text);
+  background: var(--space);
+  border: 1px solid var(--line);
+  border-radius: .35rem;
+}
+#claim-window, #claim-feedback { color: var(--muted); font-size: .9rem; }
+#claim-feedback:empty { display: none; }
+#claim-times { margin: 0; min-width: 0; border: 1px solid var(--line); display: grid; gap: .65rem; }
+.claim-actions, .review-actions { display: flex; gap: .55rem; flex-wrap: wrap; }
+.claim-actions { justify-content: flex-end; }
+.review-actions { margin: .4rem 0 .75rem; }
+.review h3 { margin: .8rem 0 .15rem; font-size: .95rem; }

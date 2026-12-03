@@ -12,3 +12,9 @@ verify_jwt = false
 
 [functions.list-open-shifts]
 verify_jwt = false
+
+[functions.claim-shift]
+verify_jwt = false
+
+[functions.send-groupme-notification]
+verify_jwt = false

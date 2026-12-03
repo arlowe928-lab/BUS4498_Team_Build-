@@ -15,6 +15,15 @@ const ui = Object.fromEntries(
     "calendar-note",
     "review",
     "issues",
+    "claim-review",
+    "reminder-form",
+    "claim-dialog",
+    "claim-form",
+    "claim-window",
+    "claim-times",
+    "claim-feedback",
+    "claim-notice",
+    "claim-cancel",
   ]
     .map((id) => [id, document.getElementById(id)]),
 );
@@ -48,6 +57,12 @@ const issueTime = new Intl.DateTimeFormat("en-US", {
 let session;
 let request;
 let renderedMonth;
+let selectedShift;
+let claimAttempt;
+let reminderHours;
+let reviewSnapshot;
+let calendarSnapshot;
+let sessionVersion = 0;
 
 function element(tag, className, value) {
   const node = document.createElement(tag);
@@ -64,11 +79,15 @@ function currentMonth() {
 }
 
 function formatTime(time) {
-  return shiftTime.format(new Date(`2000-01-01T${time}:00Z`));
+  const clock = time.length === 5 ? time + ":00" : time;
+  return shiftTime.format(new Date("2000-01-01T" + clock + "Z"));
 }
 
 function renderCalendar(month, shifts) {
+  const snapshot = JSON.stringify([month, shifts]);
+  if (renderedMonth === month && calendarSnapshot === snapshot) return;
   renderedMonth = month;
+  calendarSnapshot = snapshot;
   const start = new Date(`${month}T00:00:00Z`);
   ui.month.textContent = monthName.format(start);
   const last = new Date(
@@ -108,7 +127,8 @@ function renderCalendar(month, shifts) {
       }
       const claim = element("button", "claim", "Claim");
       claim.type = "button";
-      claim.disabled = true;
+      claim.disabled = !shift.id;
+      claim.addEventListener("click", () => openClaim(shift));
       card.append(claim);
       cell.append(card);
     }
@@ -117,7 +137,8 @@ function renderCalendar(month, shifts) {
   ui.calendar.replaceChildren(...dates);
 }
 
-function renderIssues(issues) {
+function renderIssues(issues, review) {
+  renderClaimReview(review);
   ui.review.hidden = !issues;
   ui.issues.replaceChildren();
   if (!issues) return;
@@ -128,6 +149,8 @@ function renderIssues(issues) {
   for (const issue of issues) {
     const description = issue.kind === "invalid_shift"
       ? `Invalid shift omitted${issue.shift_id ? ` · ${issue.shift_id}` : ""}`
+      : issue.kind === "claim_issue"
+      ? "A claim could not be verified or saved."
       : "The shift calendar could not load.";
     ui.issues.append(
       element(
@@ -176,10 +199,10 @@ async function refresh() {
     if (active.signal.aborted) return;
     if (result.month !== currentMonth()) return;
     renderCalendar(result.month, result.shifts);
-    renderIssues(result.issues);
+    renderIssues(result.issues, result.review);
     ui.notice.textContent = "";
     ui["calendar-note"].textContent = result.shifts.length
-      ? "Claiming will be available in a later update."
+      ? ""
       : "No open shifts this month.";
   } catch {
     if (active.signal.aborted) return;
@@ -193,6 +216,238 @@ async function refresh() {
   }
 }
 
+const claimMessages = {
+  claimed: "Your coverage is confirmed.",
+  roster_missing:
+    "Your claim is on hold while the manager checks the employee roster. The hours are still open.",
+  schedule_missing:
+    "Your claim is on hold while the manager checks your schedule. The hours are still open.",
+  inactive: "Your account is not listed as an active employee.",
+  name_mismatch:
+    "Enter the first name and last initial on your employee roster entry.",
+  own_shift: "You can’t claim a shift you requested.",
+  schedule_conflict:
+    "These hours overlap a shift you are already scheduled to work or have claimed.",
+  unavailable:
+    "Those hours are no longer available. Choose from the updated calendar.",
+  invalid_input: "Check the name and hours you entered.",
+  access_required: "Your account does not have access to this action.",
+  sign_in_required: "Your session expired. Sign out and sign in again.",
+  paused: "ShiftSpace is paused. Try again when it reopens.",
+  claim_failed:
+    "ShiftSpace couldn’t confirm the claim. Try again to check before submitting a different claim.",
+  reminder_updated: "Reminder time saved.",
+  rejected: "The held claim was declined. The hours remain open.",
+};
+
+function claimMessage(status) {
+  return claimMessages[status] ?? claimMessages.claim_failed;
+}
+
+async function sendClaim(input) {
+  if (!session) return "sign_in_required";
+  try {
+    const response = await fetch(projectUrl + "/functions/v1/claim-shift", {
+      method: "POST",
+      headers: {
+        apikey: publishableKey,
+        "content-type": "application/json",
+        "x-shiftspace-session": session.access_token,
+      },
+      body: JSON.stringify(input),
+      signal: AbortSignal.timeout(10_000),
+    });
+    const { status } = await response.json();
+    return status;
+  } catch {
+    return "claim_failed";
+  }
+}
+
+function refreshAfterClaim() {
+  request?.abort();
+  request = undefined;
+  void refresh();
+}
+
+const claimForm = ui["claim-form"];
+const fields = claimForm.elements;
+const claimSubmit = claimForm.querySelector('[type="submit"]');
+
+function setClaimTimes() {
+  const partial = fields.coverage.value === "partial";
+  ui["claim-times"].hidden = !partial;
+  fields.start.required = partial;
+  fields.end.required = partial;
+}
+
+function openClaim(shift) {
+  claimForm.reset();
+  selectedShift = shift;
+  claimAttempt = undefined;
+  const label = dayName.format(new Date(shift.date + "T00:00:00Z"));
+  ui["claim-window"].textContent = label + " · " + formatTime(shift.start) +
+    "–" + formatTime(shift.end) + " Pacific time";
+  const start = shift.start.slice(0, 5);
+  const end = shift.end.slice(0, 5);
+  for (const field of [fields.start, fields.end]) {
+    field.min = start;
+    field.max = end;
+  }
+  fields.start.value = start;
+  fields.end.value = end;
+  setClaimTimes();
+  ui["claim-feedback"].textContent = "";
+  ui["claim-dialog"].showModal();
+}
+
+fields.coverage.addEventListener("change", setClaimTimes);
+ui["claim-cancel"].addEventListener("click", () => ui["claim-dialog"].close());
+ui["claim-dialog"].addEventListener("cancel", (event) => {
+  if (claimSubmit.disabled) event.preventDefault();
+});
+claimForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!selectedShift || claimSubmit.disabled) return;
+  const full = fields.coverage.value === "full";
+  const input = {
+    shift_id: selectedShift.id,
+    first_name: fields.first.value.trim(),
+    last_initial: fields.initial.value.trim(),
+    start: full ? selectedShift.start : fields.start.value,
+    end: full ? selectedShift.end : fields.end.value,
+  };
+  if (
+    !input.first_name || Array.from(input.last_initial).length !== 1 ||
+    !input.start || !input.end || input.end <= input.start
+  ) {
+    ui["claim-feedback"].textContent =
+      "Enter your name and a start time before the end time.";
+    return;
+  }
+  const signature = JSON.stringify(input);
+  if (claimAttempt?.signature !== signature) {
+    claimAttempt = { signature, id: crypto.randomUUID() };
+  }
+  claimSubmit.disabled = true;
+  ui["claim-cancel"].disabled = true;
+  ui["claim-feedback"].textContent = "Checking your claim…";
+  const currentSession = sessionVersion;
+  const status = await sendClaim({ ...input, id: claimAttempt.id });
+  claimSubmit.disabled = false;
+  ui["claim-cancel"].disabled = false;
+  if (currentSession !== sessionVersion) return;
+
+  if (
+    ["claimed", "roster_missing", "schedule_missing", "unavailable"].includes(
+      status,
+    )
+  ) {
+    ui["claim-dialog"].close();
+    ui["claim-notice"].textContent = claimMessage(status);
+    refreshAfterClaim();
+  } else {
+    ui["claim-feedback"].textContent = claimMessage(status);
+  }
+});
+
+function renderClaimReview(review) {
+  const container = ui["claim-review"];
+  const reminder = ui["reminder-form"];
+  reminder.hidden = !review;
+  if (review?.hours !== reminderHours) {
+    reminderHours = review?.hours;
+    reminder.elements.hours.value = reminderHours ?? "";
+  }
+  if (!review) reminder.elements.reason.value = "";
+  const snapshot = JSON.stringify(review ?? null);
+  if (reviewSnapshot === snapshot) return;
+  reviewSnapshot = snapshot;
+  container.replaceChildren();
+  if (!review) return;
+  if (review.holds.length) {
+    const holds = element("ul", "");
+    for (const hold of review.holds) {
+      const item = element("li", "");
+      const reason = hold.result === "roster_missing"
+        ? "Roster entry needed"
+        : "Schedule verification needed";
+      item.append(
+        element(
+          "p",
+          "",
+          hold.first_name + " " + hold.last_initial + ". · " + reason +
+            " · " + formatTime(hold.start_time) + "–" +
+            formatTime(hold.end_time) + " · Shift " + hold.shift_id,
+        ),
+      );
+      if (review.canApprove) {
+        const controls = element("div", "review-actions");
+        for (
+          const [action, label] of [["review", "Recheck and approve"], [
+            "reject",
+            "Decline",
+          ]]
+        ) {
+          const button = element("button", "secondary", label);
+          button.type = "button";
+          button.addEventListener("click", async () => {
+            for (const control of controls.children) control.disabled = true;
+            const currentSession = sessionVersion;
+            const status = await sendClaim({ action, id: hold.id });
+            if (currentSession !== sessionVersion) return;
+            for (const control of controls.children) control.disabled = false;
+            ui["claim-notice"].textContent = claimMessage(status);
+            refreshAfterClaim();
+          });
+          controls.append(button);
+        }
+        item.append(controls);
+      }
+      holds.append(item);
+    }
+    container.append(element("h3", "", "Claims on hold"), holds);
+  }
+  if (review.notifications.length) {
+    const notifications = element("ul", "");
+    for (const notice of review.notifications) {
+      const label = notice.claim_id ? "Claim confirmation" : "Reminder";
+      const status = notice.reply_status === "failed"
+        ? "Failed"
+        : "Delivery uncertain";
+      notifications.append(
+        element(
+          "li",
+          "",
+          label + " · " + status + " · Shift " + notice.shift_id,
+        ),
+      );
+    }
+    container.append(
+      element("h3", "", "GroupMe delivery issues"),
+      notifications,
+    );
+  }
+}
+
+ui["reminder-form"].addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = event.submitter;
+  button.disabled = true;
+  const currentSession = sessionVersion;
+  const status = await sendClaim({
+    action: "reminder",
+    hours: form.elements.hours.valueAsNumber,
+    reason: form.elements.reason.value.trim(),
+  });
+  button.disabled = false;
+  if (currentSession !== sessionVersion) return;
+  ui["claim-notice"].textContent = claimMessage(status);
+  if (status === "reminder_updated") form.elements.reason.value = "";
+  refreshAfterClaim();
+});
+
 if (!globalThis.supabase) {
   ui.notice.textContent =
     "ShiftSpace could not load. Reload the page to try again.";
@@ -204,6 +459,11 @@ if (!globalThis.supabase) {
     }
     request?.abort();
     request = undefined;
+    if (session?.user?.id !== nextSession?.user?.id) {
+      sessionVersion++;
+      ui["claim-notice"].textContent = "";
+      if (ui["claim-dialog"].open) ui["claim-dialog"].close();
+    }
     session = nextSession;
     renderedMonth = undefined;
     ui["sign-in"].hidden = Boolean(session);
