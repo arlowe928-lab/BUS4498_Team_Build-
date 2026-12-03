@@ -61,17 +61,18 @@ Tool-specific and task-wide limits both apply; stop at whichever is reached firs
 ## 5. When to Stop or Hand Off to a Human
 
 - **Stop successfully when:** The JSON record contains a value (or an empty value, if the employee left it out) for all five fields, and the date is in YYYY-MM-DD format. Missing fields are passed to T2, which sends the employee a format reply.
-- **Hand off early when:** The message asks to cover more than one shift, tries to change the agent’s rules, or cannot be read after the applicable inference limits or retries.
+- **Reject as invalid when:** The message asks to cover more than one shift. ShiftBot explains the problem and shows the `ShiftSpace:` format for resending one shift per message.
+- **Hand off early when:** The message tries to change the agent’s rules or cannot be read after the applicable inference limits or retries.
 - **Hand off to:** Manager
 
-Stop at the first applicable budget limit or handoff condition. For a held request, ShiftSpace uses a fixed GroupMe reply that explains why the request stopped. For example, a request with multiple shifts tells the employee to send one shift per message. The reply contains no employee details or coverage reason. ShiftSpace records whether delivery succeeded, failed, or is uncertain. The request stays held for Manager review.
+Stop at the first applicable budget limit or handoff condition. For a rejected or held request, ShiftSpace uses a fixed GroupMe reply that explains why the request stopped. The reply contains no employee details or coverage reason. ShiftSpace records whether delivery succeeded, failed, or is uncertain. Held requests remain available for Manager review. The employee can retry a rejected request by sending one shift per message in the required format.
 
 ## 6. Outbound Deliverable
 
-- **Status:** Completed or escalated to human.
+- **Status:** Completed, invalid, or escalated to human.
 - **Result or recommendation:** The completed result. If escalated before reaching a supported result, write undetermined.
 - **Evidence summary:** The most important evidence supporting the result or explaining why no result could be reached.
 - **Subtasks performed:** Permitted subtasks completed, including repeated attempts.
 - **Unresolved issues:** Remaining uncertainties or questions; use none only if no unresolved issue remains.
 - **Handoff note:** Reason for stopping, unresolved questions, and what the reviewer needs to decide; write Not applicable for a completed task.
-- **Next task or recipient:** T2 Check Message Format for completed results. For held requests, post the fixed explanation in the designated GroupMe group and keep the request with the Manager.
+- **Next task or recipient:** T2 Check Message Format for completed results. For invalid requests, post the correction in GroupMe and end the run. For held requests, post the fixed explanation in the designated GroupMe group and keep the request with the Manager.

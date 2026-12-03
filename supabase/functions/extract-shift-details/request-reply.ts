@@ -3,7 +3,12 @@ import { sendGroupMeReply } from "../_shared/groupme.ts";
 
 type MessageReference = { group_id: string; message_id: string };
 
-export function holdReplyText(reason: string): string {
+export function requestReplyText(status: string, reason: string): string {
+  if (status === "invalid") {
+    return "This request was rejected because it lists more than one shift. Please send one message per shift.\n" +
+      "Use this format: ShiftSpace: [first name] [last initial] needs coverage on " +
+      "[MM/DD/YYYY] from [hh:mm am/pm] to [hh:mm am/pm] for [reason category].";
+  }
   switch (reason) {
     case "multiple_shifts":
       return "This request is on hold because it lists more than one shift. Please send one shift per message.";
@@ -19,7 +24,7 @@ export function holdReplyText(reason: string): string {
   }
 }
 
-export async function postHoldReply(
+export async function postRequestReply(
   client: SupabaseClient,
   reference: MessageReference,
   botId: string | undefined,
@@ -34,9 +39,9 @@ export async function postHoldReply(
         hold_reply_failure_reason: "groupme_delivery_unconfirmed",
       })
       .match(reference)
-      .eq("status", "held")
+      .in("status", ["held", "invalid"])
       .eq("hold_reply_status", "pending")
-      .select("reason")
+      .select("status,reason")
       .abortSignal(AbortSignal.timeout(3_000));
     if (claimError) throw claimError;
     const holding = claimed[0];
@@ -44,11 +49,11 @@ export async function postHoldReply(
 
     const delivery = await sendGroupMeReply(
       botId,
-      holdReplyText(holding.reason),
+      requestReplyText(holding.status, holding.reason),
     );
     if (delivery.failure_reason) {
       console.error(
-        "Shift extraction hold reply failed",
+        "Shift extraction reply failed",
         delivery.failure_reason,
       );
     }
@@ -62,6 +67,6 @@ export async function postHoldReply(
       .abortSignal(AbortSignal.timeout(3_000));
     if (error) throw error;
   } catch {
-    console.error("Shift extraction hold reply state could not be recorded");
+    console.error("Shift extraction reply state could not be recorded");
   }
 }

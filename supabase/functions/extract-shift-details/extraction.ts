@@ -18,7 +18,8 @@ type Details = Record<typeof fields[number], string | null>;
 
 export type Outcome =
   | { status: "ready_for_validation"; details: Details; reason: null }
-  | { status: "held"; details: null; reason: string };
+  | { status: "held"; details: null; reason: string }
+  | { status: "invalid"; details: null; reason: "multiple_shifts" };
 
 const nullableString = { type: ["string", "null"] };
 
@@ -99,7 +100,10 @@ export function parseExtraction(output: string): Outcome {
   ) {
     throw new InvalidModelOutput();
   }
-  if (classification !== "single_shift") return held(classification);
+  if (classification === "multiple_shifts") {
+    return { status: "invalid", details: null, reason: classification };
+  }
+  if (classification === "instruction_attempt") return held(classification);
 
   details.shift_date = normalizeDate(details.shift_date);
   return { status: "ready_for_validation", details, reason: null };

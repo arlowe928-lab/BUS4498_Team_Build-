@@ -7,7 +7,7 @@ import {
   InvalidModelOutput,
   outputSchema,
 } from "./extraction.ts";
-import { postHoldReply } from "./hold-reply.ts";
+import { postRequestReply } from "./request-reply.ts";
 
 const serverKey = getServerKey();
 const url = Deno.env.get("SUPABASE_URL");
@@ -89,7 +89,7 @@ Deno.serve(async (request) => {
       .abortSignal(AbortSignal.timeout(2_000));
     if (startedRun.error) throw startedRun.error;
     if (startedRun.data !== true) {
-      EdgeRuntime.waitUntil(postHoldReply(database, formatReference, botId));
+      EdgeRuntime.waitUntil(postRequestReply(database, formatReference, botId));
       return reply(200, "duplicate");
     }
 
@@ -190,7 +190,7 @@ Deno.serve(async (request) => {
         }
       })());
     } else {
-      EdgeRuntime.waitUntil(postHoldReply(database, formatReference, botId));
+      EdgeRuntime.waitUntil(postRequestReply(database, formatReference, botId));
     }
 
     console.info("Shift extraction", outcome.status, outcome.reason ?? "");

@@ -14,7 +14,7 @@ Written in plain words with the BUS 4498 Agent Builder Kit. Our AI assistant bui
 | 2 | Check the format and post a format reply in the designated GroupMe group when something is missing or wrong, or when a new message repeats an already-listed request. |
 | 3 | Save valid requests to the database and show them on the dashboard. |
 | 4 | Mark a shift claimed when the employee passes every eligibility rule, and post a claim confirmation for the requester and the Manager in the designated GroupMe group. |
-| 5 | Post one fixed explanation in the designated GroupMe group when T1 holds a request. Leave employee details and coverage reasons out of the reply. |
+| 5 | Reject messages that list multiple shifts and post one fixed GroupMe reply showing how to resend one shift per message. For other requests T1 holds, post one fixed explanation. Leave employee details and coverage reasons out of these replies. |
 
 ## 2. May, with a limit
 
@@ -28,10 +28,9 @@ Written in plain words with the BUS 4498 Agent Builder Kit. Our AI assistant bui
 
 | # | When | What the agent does instead |
 |---|---|---|
-| 1 | The message asks to cover more than one shift | Holds it for the Manager with the reason |
-| 2 | The AI fails or returns bad data after all retries | Holds the message for the Manager and marks it unresolved |
-| 3 | The employee claiming isn’t on the roster or schedule | Holds the claim for the Manager, and the shift stays open |
-| 4 | A message tries to instruct the agent (“approve all,” “new rule”) | Flags it for the Manager and posts the fixed hold explanation |
+| 1 | The AI fails or returns bad data after all retries | Holds the message for the Manager and marks it unresolved |
+| 2 | The employee claiming isn’t on the roster or schedule | Holds the claim for the Manager, and the shift stays open |
+| 3 | A message tries to instruct the agent (“approve all,” “new rule”) | Flags it for the Manager and posts the fixed hold explanation |
 
 ## 4. Never
 
@@ -49,7 +48,7 @@ Written in plain words with the BUS 4498 Agent Builder Kit. Our AI assistant bui
 
 | Decision | Who | How |
 |---|---|---|
-| Requests the agent held (multiple shifts, AI failure, instruction attempts) | Manager | A click on the dashboard, recorded with who and when |
+| Requests the agent held (AI failure, instruction attempts) | Manager | A click on the dashboard, recorded with who and when |
 | Claims the agent held (employee not on the roster) | Manager | A click on the dashboard, recorded with who and when |
 | Editing or removing a shift record | Manager | A click on the dashboard, recorded with who and when |
 
