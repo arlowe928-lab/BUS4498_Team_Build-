@@ -9,7 +9,7 @@
 
 ## 1. Task Description
 
-ShiftSpace shows each open shift on the dashboard page in our own app, in a calendar view, so employees can see which shifts need coverage. The coverage reason is not shown to employees; only the Manager can see it.
+ShiftSpace shows open shifts on the dashboard calendar for the current calendar month in Pacific time. The calendar switches to the new month on the first day of that month. Valid requests for future months are saved by T3 and appear when their month begins if the shifts are still open. Only the Manager can see the coverage reason.
 
 ## 2. Inputs
 
@@ -35,7 +35,7 @@ ShiftSpace shows each open shift on the dashboard page in our own app, in a cale
 ### Tool 1
 
 - **Tool name:** Dashboard Page
-- **Input:** Rows in `shift_requests` with status "open"
+- **Input:** Rows in `shift_requests` with status "open" and a shift date from the first day of the current month up to the first day of the next month, exclusive.
 - **Output:** Calendar view of open shifts
 - **Implementation Route:** A page in the ShiftSpace web app that reads from our Supabase database
 - **Integration approach:** Signed-in employees only; reads through Supabase with row-level rules so employees never see the coverage reason

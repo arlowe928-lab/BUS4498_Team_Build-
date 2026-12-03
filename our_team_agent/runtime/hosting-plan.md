@@ -21,7 +21,7 @@ Use the tasks in our task specifications: `our_team_agent/agent/workflow-of-task
 
 ## Who can see or change what
 
-Employees can post coverage requests and see every open shift on the dashboard, but they can only claim shifts they’re eligible to work. Managers and the Shift Supervisor see all requests, handle anything the agent flags, and are the only people who can edit or remove a shift record.
+Employees can post coverage requests and see open shifts for the current calendar month on the dashboard, but they can only claim shifts they’re eligible to work. Managers and the Shift Supervisor see all requests, handle anything the agent flags, and are the only people who can edit or remove a shift record.
 
 ## External tools and applications
 
