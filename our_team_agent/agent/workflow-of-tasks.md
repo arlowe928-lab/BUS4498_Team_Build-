@@ -64,3 +64,9 @@ flowchart TD
     D2 -->|"Yes"| END
     D2 -->|"No"| STOP2
 ```
+
+## 7. Monthly claim scoreboard
+
+On the first scheduled run after the Pacific calendar month closes, the notification job uses the [Monthly Claim Scoreboard Skill](skills/monthly-claim-scoreboard/SKILL.md) to rank claims from the previous month. ShiftBot posts one scoreboard in the designated GroupMe group. The delivery record prevents repeat posts and records whether GroupMe confirmed the request.
+
+The existing notification cron job drives this run. Deploy the scoreboard migration before redeploying `send-groupme-notification`. If the Skill changes, run `deno run --allow-read --allow-write our_team_agent/agent/skills/monthly-claim-scoreboard/scripts/bundle.ts` from the checkout to rebuild the Markdown bundled with the function.

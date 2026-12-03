@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import { getServerKey, matchesServerKey } from "../_shared/server-key.ts";
 import { deliverShiftNotifications } from "../_shared/shift-notifications.ts";
 import { deliverShiftEmails } from "../_shared/shift-email.ts";
+import { deliverMonthlyClaimScoreboard } from "../_shared/monthly-claim-scoreboard.ts";
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 const headers = {
@@ -52,6 +53,11 @@ Deno.serve((request) => {
         if (error) console.error("Could not queue GroupMe shift reminders");
         await deliverShiftNotifications(db);
       })(),
+      deliverMonthlyClaimScoreboard(
+        db,
+        Deno.env.get("Test_ShiftBot_ID")?.trim(),
+        Deno.env.get("GROUPME_GROUP_ID")?.trim(),
+      ),
     ]).then((results) => {
       if (results.some((result) => result.status === "rejected")) {
         console.error("A shift notification job failed");
