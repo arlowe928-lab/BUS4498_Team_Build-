@@ -21,7 +21,7 @@ Use the tasks in our task specifications: `our_team_agent/agent/workflow-of-task
 
 ## Who can see or change what
 
-Employees can post coverage requests and see open shifts for the current calendar month on the dashboard, but they can only claim shifts they’re eligible to work. Managers and the Shift Supervisor see all requests, handle anything the agent flags, and are the only people who can edit or remove a shift record.
+Employees can post coverage requests and see open shifts and their coverage reason categories for the current calendar month on the dashboard, but they can only claim shifts they’re eligible to work. Managers and the Shift Supervisor see all requests, handle anything the agent flags, and are the only people who can edit or remove a shift record.
 
 ## External tools and applications
 
@@ -31,7 +31,7 @@ Employees can post coverage requests and see open shifts for the current calenda
 
 Register the ShiftSpace bot in the designated employee group. The Supabase callback checks its configured shared secret and expected group ID, ignores bot and system messages, and processes only employee messages beginning with `ShiftSpace:`. Keep the callback secret and bot ID in Supabase Edge Function Secrets. Supabase sign-in still controls dashboard access.
 
-The bot posts only to its designated group. Keep coverage reasons and private review details on the Manager dashboard, and leave them out of bot posts. See the [GroupMe Bots Tutorial](https://dev.groupme.com/tutorials/bots) for how callbacks and group posts work.
+The bot posts only to its designated group. Keep coverage reason categories on the signed-in dashboard. Private review details are visible to reviewers. Bot posts leave out coverage reasons and private review details. See the [GroupMe Bots Tutorial](https://dev.groupme.com/tutorials/bots) for how callbacks and group posts work.
 
 ## Files people upload
 

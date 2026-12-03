@@ -40,7 +40,7 @@ Written in plain words with the BUS 4498 Agent Builder Kit. Our AI assistant bui
 | 2 | Let two employees claim the same shift | A database rule |
 | 3 | Save the same coverage request twice | A database rule |
 | 4 | Send the same GroupMe notification twice | Code and a database rule |
-| 5 | Show employees anyone’s coverage reason | A database rule |
+| 5 | Show shift coverage reasons to someone outside the signed-in ShiftSpace dashboard | Code and a database rule |
 | 6 | Let anyone but the Manager edit or delete a shift record | A database rule |
 | 7 | Send a bot message outside the designated employee GroupMe group, or include a coverage reason or private review details in a group post | Code |
 

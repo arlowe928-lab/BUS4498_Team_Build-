@@ -151,7 +151,7 @@ Deno.serve(async (request) => {
           start: row.start_time,
           end: row.end_time,
           requester: `${row.first_name.trim()} ${row.last_initial.trim()}.`,
-          ...(role === "manager" ? { reason: row.coverage_reason } : {}),
+          reason: row.coverage_reason,
         });
       }
       if (!data.next) break;

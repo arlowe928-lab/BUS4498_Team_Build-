@@ -123,7 +123,8 @@ function renderCalendar(month, shifts) {
         element("p", "requester", shift.requester),
       );
       if (shift.reason) {
-        card.append(element("p", "reason", `Reason · ${shift.reason}`));
+        const reason = shift.reason[0].toUpperCase() + shift.reason.slice(1);
+        card.append(element("p", "reason", `Coverage reason · ${reason}`));
       }
       const claim = element("button", "claim", "Claim");
       claim.type = "button";

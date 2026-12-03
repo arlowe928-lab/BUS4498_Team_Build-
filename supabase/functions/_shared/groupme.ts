@@ -37,9 +37,23 @@ export async function sendGroupMeReply(
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ bot_id: botId, text }),
         signal: AbortSignal.timeout(remaining),
-        redirect: "error",
+        redirect: "manual",
       });
-    } catch {
+    } catch (error) {
+      // Runtime messages can contain request details. Log only a fixed category.
+      const detail = error instanceof Error ? error.message : "";
+      const problem = error instanceof Error && (
+          error.name === "TimeoutError" || error.name === "AbortError"
+        )
+        ? "timeout"
+        : /dns|resolve|lookup/i.test(detail)
+        ? "dns"
+        : /tls|certificate/i.test(detail)
+        ? "tls"
+        : /connect|socket|network/i.test(detail)
+        ? "connection"
+        : "request_error";
+      console.warn("GroupMe bot request failed", problem);
       return {
         reply_status: "uncertain",
         failure_reason: "groupme_delivery_unknown",
@@ -51,6 +65,7 @@ export async function sendGroupMeReply(
     if (response.status === 201) {
       return { reply_status: "sent", failure_reason: null };
     }
+    console.warn("GroupMe bot post returned HTTP", response.status);
     if (!rejectedTemporarily.has(response.status)) {
       if (
         response.status >= 400 && response.status < 500 &&

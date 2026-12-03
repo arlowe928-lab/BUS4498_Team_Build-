@@ -9,7 +9,7 @@
 
 ## 1. Task Description
 
-ShiftSpace shows open shifts on the dashboard calendar for the current calendar month in Pacific time. The calendar switches to the new month on the first day of that month. Valid requests for future months are saved by T3 and appear when their month begins if the shifts are still open. Only the Manager can see the coverage reason.
+ShiftSpace shows open shifts on the dashboard calendar for the current calendar month in Pacific time. The calendar switches to the new month on the first day of that month. Valid requests for future months are saved by T3 and appear when their month begins if the shifts are still open. Signed-in employees can see each shift’s coverage reason category.
 
 ## 2. Inputs
 
@@ -26,7 +26,7 @@ ShiftSpace shows open shifts on the dashboard calendar for the current calendar 
 ### Output 1
 
 - **Output name:** Open Shift on Dashboard
-- **Contents and format:** Calendar entry on the ShiftSpace dashboard page showing shift date, start and end time, the requesting employee's first name and last initial, an "Open" status tag, and a Claim button.
+- **Contents and format:** Calendar entry on the ShiftSpace dashboard page showing shift date, start and end time, the requesting employee's first name and last initial, the coverage reason category, an "Open" status tag, and a Claim button.
 - **Next task or recipient:** T5 Claim a Shift (employees viewing the dashboard)
 - **Complete when:** The dashboard displays the shift as open.
 
@@ -38,7 +38,7 @@ ShiftSpace shows open shifts on the dashboard calendar for the current calendar 
 - **Input:** Rows in `shift_requests` with status "open" and a shift date from the first day of the current month up to the first day of the next month, exclusive.
 - **Output:** Calendar view of open shifts
 - **Implementation Route:** A page in the ShiftSpace web app that reads from our Supabase database
-- **Integration approach:** Signed-in employees only; reads through Supabase with row-level rules so employees never see the coverage reason
+- **Integration approach:** The Supabase Edge Function verifies the caller’s sign-in and ShiftSpace access before returning the open shifts, including their coverage reason category.
 - **Role in this task:** Displays open shifts and updates when a shift is added or claimed
 - **Task timeout:** 10 seconds to load
 - **Maximum retries:** 2
