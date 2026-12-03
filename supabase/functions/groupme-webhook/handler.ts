@@ -3,6 +3,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 type Receipt = {
   group_id: string;
   message_id: string;
+  sender_user_id?: string;
 };
 
 type Options = {
@@ -143,6 +144,11 @@ export function createHandler(options: Options) {
       const inserted = await saveReceipt({
         group_id: groupId,
         message_id: event.id,
+        ...(typeof event.sender_id === "string" &&
+            idPattern.test(event.sender_id) &&
+            (event.user_id === undefined || event.user_id === event.sender_id)
+          ? { sender_user_id: event.sender_id }
+          : {}),
       }, event.text);
       const status = inserted ? "accepted" : "duplicate";
       console.info("GroupMe callback", status);

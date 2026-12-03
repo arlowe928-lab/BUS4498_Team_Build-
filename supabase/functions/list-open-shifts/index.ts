@@ -162,31 +162,33 @@ Deno.serve(async (request) => {
       a.date.localeCompare(b.date) || a.start.localeCompare(b.start)
     );
     if (!reviewer) return { shifts, flags, issues: [] };
-    const [issues, holds, notifications, reminder] = await Promise.all([
-      db.from("shift_dashboard_issues").select(
-        "issue_key, kind, shift_id, last_seen_at",
-      )
-        .order("last_seen_at", { ascending: false }).limit(20).abortSignal(
-          signal,
-        ),
-      db.from("shift_claim_attempts")
-        .select(
-          "id, first_name, last_initial, shift_id, start_time, end_time, result",
+    const [issues, holds, notifications, reminder, emailIssues] = await Promise
+      .all([
+        db.from("shift_dashboard_issues").select(
+          "issue_key, kind, shift_id, last_seen_at",
         )
-        .neq("result", "claimed").is("reviewed_at", null)
-        .order("created_at").limit(30).abortSignal(signal),
-      db.from("shift_notifications").select(
-        "shift_id, claim_id, reply_status, created_at",
-      )
-        .in("reply_status", ["failed", "uncertain"])
-        .order("created_at", { ascending: false }).limit(20).abortSignal(
-          signal,
-        ),
-      db.from("shift_reminder_settings").select("hours_before")
-        .eq("singleton", true).abortSignal(signal).single(),
-    ]);
+          .order("last_seen_at", { ascending: false }).limit(20).abortSignal(
+            signal,
+          ),
+        db.from("shift_claim_attempts")
+          .select(
+            "id, first_name, last_initial, shift_id, start_time, end_time, result",
+          )
+          .neq("result", "claimed").is("reviewed_at", null)
+          .order("created_at").limit(30).abortSignal(signal),
+        db.from("shift_notifications").select(
+          "shift_id, claim_id, reply_status, created_at",
+        )
+          .in("reply_status", ["failed", "uncertain"])
+          .order("created_at", { ascending: false }).limit(20).abortSignal(
+            signal,
+          ),
+        db.from("shift_reminder_settings").select("hours_before")
+          .eq("singleton", true).abortSignal(signal).single(),
+        db.rpc("shift_email_issues").abortSignal(signal),
+      ]);
     const error = issues.error ?? holds.error ?? notifications.error ??
-      reminder.error;
+      reminder.error ?? emailIssues.error;
     return error ? { error, flags } : {
       shifts,
       flags,
@@ -194,6 +196,7 @@ Deno.serve(async (request) => {
       review: {
         holds: holds.data ?? [],
         notifications: notifications.data ?? [],
+        emailIssues: emailIssues.data ?? [],
         hours: reminder.data?.hours_before,
         canApprove: role === "manager",
       },

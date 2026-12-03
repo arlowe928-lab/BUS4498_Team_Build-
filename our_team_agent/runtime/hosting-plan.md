@@ -28,6 +28,7 @@ Employees can post coverage requests and see open shifts and their coverage reas
 | # | Tool or application | What the agent uses it for | What it does with it | Most sensitive data it touches | How it connects |
 |---|---|---|---|---|---|
 | 1 | GroupMe | Receives coverage requests and posts request replies, claim confirmations, and unclaimed-shift reminders | Receives and sends in the designated employee group | Internal | GroupMe bot callback to a Supabase Edge Function and the GroupMe Bot API for outgoing posts |
+| 2 | Resend | Sends private claim confirmations and reminders about open coverage | Sends to the requester and claimant | Verified employee email addresses and shift times | Supabase Edge Functions call the Resend Email API |
 
 Register the ShiftSpace bot in the designated employee group. The Supabase callback checks its configured shared secret and expected group ID, ignores bot and system messages, and processes only employee messages beginning with `ShiftSpace:`. Keep the callback secret and bot ID in Supabase Edge Function Secrets. Supabase sign-in still controls dashboard access.
 

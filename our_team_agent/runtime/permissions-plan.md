@@ -13,7 +13,7 @@ Written in plain words with the BUS 4498 Agent Builder Kit. Our AI assistant bui
 | 1 | Read “ShiftSpace:” coverage requests from employee messages in the designated GroupMe group and pull out the shift details. |
 | 2 | Check the format and post a format reply in the designated GroupMe group when something is missing or wrong, or when a new message repeats an already-listed request. |
 | 3 | Save valid requests to the database, confirm each new save once in the designated GroupMe group, and show the requests on the dashboard. |
-| 4 | Mark a shift claimed when the employee passes every eligibility rule, and post a claim confirmation for the requester and the Manager in the designated GroupMe group. |
+| 4 | Mark a shift claimed when the employee passes every eligibility rule, post the claim confirmation in the designated GroupMe group, and email the requester and claimant at their verified ShiftSpace addresses. |
 | 5 | Reject messages that list multiple shifts and post one fixed GroupMe reply showing how to resend one shift per message. For other requests T1 holds, post one fixed explanation. Leave employee details and coverage reasons out of these replies. |
 
 ## 2. May, with a limit
@@ -23,6 +23,7 @@ Written in plain words with the BUS 4498 Agent Builder Kit. Our AI assistant bui
 | 1 | Use the AI model to read a message | Up to 3 AI requests per message | Fixed: only the builders change it | Only the builders, by changing the code |
 | 2 | Retry a failed AI or database call | Up to 2 retries per call, 30 seconds per task | Fixed: only the builders change it | Only the builders, by changing the code |
 | 3 | Post a reminder for the Manager in the designated GroupMe group about unclaimed shifts | When a shift is still open 24 hours before it starts | A number a reviewer can change in the app | A signed-in reviewer, in the app, with a reason |
+| 4 | Email the requester about uncovered hours | Once per shift, 24 hours before it starts if hours are still open | Fixed | Builders change it in code |
 
 ## 3. Ask first (hold for a person)
 
@@ -39,7 +40,7 @@ Written in plain words with the BUS 4498 Agent Builder Kit. Our AI assistant bui
 | 1 | Let an employee claim a shift they’re not eligible for, or their own shift | Code and a database rule |
 | 2 | Let two employees claim the same shift | A database rule |
 | 3 | Save the same coverage request twice | A database rule |
-| 4 | Send the same GroupMe notification twice | Code and a database rule |
+| 4 | Send the same GroupMe notification or shift email twice | Code and a database rule |
 | 5 | Show shift coverage reasons to someone outside the signed-in ShiftSpace dashboard | Code and a database rule |
 | 6 | Let anyone but the Manager edit or delete a shift record | A database rule |
 | 7 | Send a bot message outside the designated employee GroupMe group, or include a coverage reason or private review details in a group post | Code |
@@ -54,7 +55,7 @@ Written in plain words with the BUS 4498 Agent Builder Kit. Our AI assistant bui
 
 ## The off switch
 
-The Manager or the builders (Michael Hong and Ethan Arlow) can pause ShiftSpace with a Paused switch on the dashboard. While paused, it doesn’t process incoming GroupMe messages, send GroupMe posts, post shifts, or accept claims.
+The Manager or the builders (Michael Hong and Ethan Arlow) can pause ShiftSpace with a Paused switch on the dashboard. While paused, it doesn’t process incoming GroupMe messages, send GroupMe posts or shift emails, post shifts, or accept claims.
 
 ## How mistakes are reported
 

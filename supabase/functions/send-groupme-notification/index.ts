@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import { getServerKey, matchesServerKey } from "../_shared/server-key.ts";
 import { deliverShiftNotifications } from "../_shared/shift-notifications.ts";
+import { deliverShiftEmails } from "../_shared/shift-email.ts";
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 const headers = {
@@ -26,8 +27,7 @@ Deno.serve((request) => {
   const url = Deno.env.get("SUPABASE_URL");
   const key = getServerKey();
   const enabled = Deno.env.get("GROUPME_WEBHOOK_ENABLED") === "true";
-  const group = Deno.env.get("GROUPME_GROUP_ID");
-  if (!url || !key || !enabled || !group) {
+  if (!url || !key || !enabled) {
     return new Response(null, { status: 503, headers });
   }
 
@@ -35,13 +35,28 @@ Deno.serve((request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   EdgeRuntime.waitUntil(
-    (async () => {
-      const { error } = await db.rpc("queue_shift_reminders").abortSignal(
-        AbortSignal.timeout(3_000),
-      );
-      if (error) console.error("Could not queue shift reminders");
-      await deliverShiftNotifications(db);
-    })().catch(() => console.error("Shift notification job failed")),
+    Promise.allSettled([
+      (async () => {
+        const { error } = await db.rpc("queue_shift_email_reminders")
+          .abortSignal(
+            AbortSignal.timeout(3_000),
+          );
+        if (error) console.error("Could not queue shift email reminders");
+        await deliverShiftEmails(db);
+      })(),
+      (async () => {
+        if (!Deno.env.get("GROUPME_GROUP_ID")) return;
+        const { error } = await db.rpc("queue_shift_reminders").abortSignal(
+          AbortSignal.timeout(3_000),
+        );
+        if (error) console.error("Could not queue GroupMe shift reminders");
+        await deliverShiftNotifications(db);
+      })(),
+    ]).then((results) => {
+      if (results.some((result) => result.status === "rejected")) {
+        console.error("A shift notification job failed");
+      }
+    }),
   );
   return new Response(null, { status: 202, headers });
 });

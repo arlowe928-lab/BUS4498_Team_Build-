@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import { getServerKey } from "../_shared/server-key.ts";
 import { deliverShiftNotifications } from "../_shared/shift-notifications.ts";
+import { deliverShiftEmails } from "../_shared/shift-email.ts";
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 const headers = {
@@ -170,9 +171,15 @@ Deno.serve(async (request) => {
 
   if (!dryRun && status === "claimed") {
     EdgeRuntime.waitUntil(
-      deliverShiftNotifications(db, id).catch(() => {
-        console.error("Shift claim notification could not be processed");
-      }),
+      Promise.allSettled([
+        deliverShiftNotifications(db, id),
+        deliverShiftEmails(db, id),
+      ])
+        .then((results) => {
+          if (results.some((result) => result.status === "rejected")) {
+            console.error("A shift claim notification could not be processed");
+          }
+        }),
     );
   }
   if (

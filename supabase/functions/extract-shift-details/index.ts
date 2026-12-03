@@ -85,6 +85,10 @@ Deno.serve(async (request) => {
     const startedRun = await database.rpc("start_shift_extraction", {
       ...receipt,
       p_model: model,
+      p_sender_user_id: typeof input.sender_user_id === "string" &&
+          idPattern.test(input.sender_user_id)
+        ? input.sender_user_id
+        : null,
     })
       .abortSignal(AbortSignal.timeout(2_000));
     if (startedRun.error) throw startedRun.error;

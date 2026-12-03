@@ -9,7 +9,7 @@
 
 ## 1. Task Description
 
-An employee signs in to the ShiftSpace dashboard, clicks Claim on an open shift, and enters their first name and last initial. They can cover the entire available time or select a start and end time within it. A successful claim takes only those hours off the calendar. The original shift becomes claimed when all of its hours are covered. ShiftBot posts the exact hours and who claimed them in the designated GroupMe group. Supabase checks eligibility with fixed rules.
+An employee signs in to the ShiftSpace dashboard, clicks Claim on an open shift, and enters their first name and last initial. They can cover the entire available time or select a start and end time within it. A successful claim takes only those hours off the calendar. The original shift becomes claimed when all of its hours are covered. ShiftBot posts the exact hours and who claimed them in the designated GroupMe group. ShiftSpace also emails the requester and claimant separately. Supabase checks eligibility with fixed rules.
 
 Employees are responsible for checking their own availability before claiming.
 
@@ -53,7 +53,7 @@ Eligibility rules (all must be true):
 
 The database checks and saves the claim in one transaction so two employees can never claim overlapping hours on the same shift.
 
-If a shift is still open 24 hours before it starts, the bot posts a reminder for the Manager in the designated GroupMe group.
+If hours are still open 24 hours before a shift starts, ShiftSpace emails the requester with the hours that still need coverage. The GroupMe reminder for the Manager follows its own dashboard setting.
 
 ## 4. Planned Tools
 
@@ -82,3 +82,16 @@ If a shift is still open 24 hours before it starts, the bot posts a reminder for
 - **Maximum retries:** 2
 - **Retry only when:** GroupMe returns a temporary error that confirms the post was rejected. If delivery is uncertain, record the status for the Manager to check before resending.
 - **On timeout, exhausted retries, or an error that cannot be retried:** Preserve the shift status and show the Manager the notification delivery status on the dashboard.
+
+### Tool 3
+
+- **Tool name:** Send shift emails
+- **Input:** A saved claim or open coverage within 24 hours of the original shift start, and a verified email on the recipient’s ShiftSpace account
+- **Output:** One private confirmation per claimant and requester per claim, and at most one reminder per shift to the requester. A partial claim confirmation includes the hours claimed and the hours still open at the time. A reminder lists only the hours still open when it is prepared. Coverage reasons stay out of the emails.
+- **Integration approach:** Supabase Edge Functions use Resend. The existing Supabase Cron job checks once per minute for reminders and pending emails. The 24-hour email reminder timing is independent of the GroupMe reminder setting.
+- **Recipient lookup:** The claimant’s account comes from sign-in. For new GroupMe requests, the manager links the employee’s GroupMe sender ID in `employees.groupme_user_id`. For requests saved before sender IDs were recorded, the manager can set `shift_requests.requester_user_id` after verifying the requester. A missing link is flagged for review. Confirmations wait for an address, and reminders expire when the shift starts or is fully covered.
+- **Delivery:** Provider acceptance is recorded as sent. The worker retries a rate-limited send up to twice with the same delivery key. Uncertain sends are flagged for review. Claims stay saved even if an email cannot be sent.
+
+### Deployment settings
+
+Set `RESEND_API_KEY` and `SHIFTSPACE_NOTIFICATION_EMAIL_FROM` in Supabase Edge Function Secrets. Use a sender on a domain verified in Resend. Ensure the `shiftspace-notifications` Cron job can call `send-groupme-notification`; it uses `shiftspace_notification_job_url` and `shiftspace_notification_job_key` in Vault and `SHIFTSPACE_NOTIFICATION_JOB_KEY` in Edge Function Secrets. Deploy the database migration before the updated Edge Functions, and deploy the extraction function before the GroupMe webhook.

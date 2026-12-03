@@ -10,7 +10,7 @@ An employee posts in the designated GroupMe group. For example: `ShiftSpace: Jam
 
 ## 3. Completion Condition at Runtime
 
-The shift is marked claimed on the ShiftSpace dashboard, and the bot posts a confirmation for the requester and the Manager in the designated GroupMe group.
+Claimed hours leave the list of open hours on the dashboard. ShiftBot posts a confirmation in the designated GroupMe group, and ShiftSpace emails the requester and claimant separately.
 
 ## 4. General Workflow
 
@@ -27,13 +27,13 @@ T2 routes to D1 · Message Correctly Formatted?
 
 T4 routes to T5 · Claim a Shift. An employee signs in to the dashboard and clicks Claim on an open shift. D2 · Employee Eligible? checks the eligibility rules in the T5 specification.
 
-- If yes, ShiftSpace marks the shift claimed and posts a confirmation for the requester and the Manager in the designated GroupMe group. The workflow routes to END · Complete Workflow.
+- If yes, ShiftSpace saves the claimed hours. ShiftBot posts a confirmation in the designated GroupMe group, and ShiftSpace emails the requester and claimant separately. The workflow routes to END · Complete Workflow.
 - If no, D2 routes to STOP2 · Not Eligible. The dashboard tells the employee why they can't claim the shift, and the shift stays open for others.
 
 ## 5. Exception Handling
 
-- If any task fails after its retries, ShiftSpace flags the record on the Manager dashboard. If a GroupMe post cannot be confirmed, the dashboard shows its delivery status. No task retries forever or skips ahead.
-- If a shift is still open 24 hours before it starts, the bot posts a reminder for the Manager in the designated GroupMe group so they can find coverage.
+- If any task fails after its retries, ShiftSpace flags the record on the Manager dashboard. If a GroupMe post or an email cannot be confirmed, the dashboard shows its delivery status. No task retries forever or skips ahead.
+- If coverage remains open 24 hours before the shift starts, ShiftSpace emails the requester. The Manager continues to receive GroupMe reminders based on the dashboard setting.
 - Only the Manager can edit or remove a shift record.
 
 ## 6. Workflow Diagram

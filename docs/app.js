@@ -429,6 +429,31 @@ function renderClaimReview(review) {
       notifications,
     );
   }
+  if (review.emailIssues?.length) {
+    const notices = element("ul", "");
+    const kinds = {
+      requester: "Requester confirmation",
+      claimant: "Claimant confirmation",
+      reminder: "Requester reminder",
+    };
+    const statuses = {
+      pending: "Awaiting send",
+      recipient_unavailable: "No linked account with a verified email",
+      failed: "Send failed",
+      uncertain: "Delivery uncertain",
+    };
+    for (const notice of review.emailIssues) {
+      notices.append(
+        element(
+          "li",
+          "",
+          kinds[notice.kind] + " · " + statuses[notice.status] + " · Shift " +
+            notice.shift_id,
+        ),
+      );
+    }
+    container.append(element("h3", "", "Email delivery issues"), notices);
+  }
 }
 
 ui["reminder-form"].addEventListener("submit", async (event) => {
