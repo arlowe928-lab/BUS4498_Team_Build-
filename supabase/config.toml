@@ -3,3 +3,6 @@ verify_jwt = false
 
 [functions.extract-shift-details]
 verify_jwt = false
+
+[functions.validate-shift-record]
+verify_jwt = false

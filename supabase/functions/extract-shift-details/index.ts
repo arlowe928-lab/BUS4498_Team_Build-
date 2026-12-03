@@ -1,7 +1,6 @@
 import Anthropic from "npm:@anthropic-ai/sdk@0.131.0";
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
-import { createHash, timingSafeEqual } from "node:crypto";
-import { getServerKey } from "../_shared/server-key.ts";
+import { getServerKey, matchesServerKey } from "../_shared/server-key.ts";
 import {
   extractShift,
   instructions,
@@ -36,12 +35,7 @@ function reply(statusCode: number, status: string) {
   });
 }
 
-function authorized(request: Request): boolean {
-  const supplied = request.headers.get("apikey");
-  if (!supplied || !serverKey) return false;
-  const digest = (value: string) => createHash("sha256").update(value).digest();
-  return timingSafeEqual(digest(supplied), digest(serverKey));
-}
+declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 
 Deno.serve(async (request) => {
   const started = Date.now();
@@ -55,9 +49,9 @@ Deno.serve(async (request) => {
     }, { headers });
   }
   if (request.method !== "POST") return reply(405, "method_not_allowed");
-  if (!authorized(request)) return reply(401, "unauthorized");
+  if (!matchesServerKey(request, serverKey)) return reply(401, "unauthorized");
   if (!enabled) return reply(503, "paused");
-  if (!database || !claude || !expectedGroup) {
+  if (!database || !claude || !expectedGroup || !url || !serverKey) {
     return reply(503, "unavailable");
   }
 
@@ -139,6 +133,57 @@ Deno.serve(async (request) => {
       if (retry.error) throw retry.error;
     } else if (result.error) {
       throw result.error;
+    }
+
+    if (outcome.status === "ready_for_validation") {
+      EdgeRuntime.waitUntil((async () => {
+        const formatReference = {
+          group_id: receipt.p_group_id,
+          message_id: receipt.p_message_id,
+        };
+        let failure = "validation_unavailable";
+        for (let attempt = 0; attempt < 2; attempt++) {
+          failure = "validation_unavailable";
+          const timeout = AbortSignal.timeout(5_000);
+          try {
+            const response = await fetch(
+              new URL("/functions/v1/validate-shift-record", url),
+              {
+                method: "POST",
+                headers: {
+                  "content-type": "application/json",
+                  apikey: serverKey,
+                },
+                body: JSON.stringify(formatReference),
+                signal: timeout,
+              },
+            );
+            void response.body?.cancel().catch(() => {});
+            if (response.ok) return;
+            if (response.status !== 504) break;
+          } catch {
+            if (!timeout.aborted) break;
+          }
+          failure = "validation_timeout";
+        }
+
+        console.error("Shift format validation handoff failed", failure);
+        try {
+          const { error } = await database.from("shift_format_checks").upsert(
+            { ...formatReference, failure_reason: failure },
+            { onConflict: "group_id,message_id", ignoreDuplicates: true },
+          ).abortSignal(AbortSignal.timeout(5_000));
+          if (error) {
+            console.error(
+              "Shift format validation failure could not be recorded",
+            );
+          }
+        } catch {
+          console.error(
+            "Shift format validation failure could not be recorded",
+          );
+        }
+      })());
     }
 
     console.info("Shift extraction", outcome.status, outcome.reason ?? "");
