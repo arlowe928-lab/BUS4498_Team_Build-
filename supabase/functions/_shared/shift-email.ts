@@ -8,6 +8,15 @@ type ShiftEmail = {
 };
 type DeliveryStatus = "sent" | "failed" | "uncertain";
 
+const logoUrl =
+  "https://arlowe928-lab.github.io/BUS4498_Team_Build-/assets/shiftspace-logo.png";
+
+function emailParagraph(text: string): string {
+  const escaped = text.replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;").replace(/\r?\n/g, "<br>");
+  return `<p style="margin:0 0 16px">${escaped}</p>`;
+}
+
 export async function sendShiftEmail(
   email: ShiftEmail,
   sender: string,
@@ -21,11 +30,18 @@ export async function sendShiftEmail(
   const signOff = reminder
     ? "Thanks for keeping your team in the loop. ✨"
     : "Thanks for helping your team stay in orbit. 🪐";
+  const paragraphs = [intro, email.message, signOff + "\n— ShiftSpace"];
+  const footer =
+    `<img src="${logoUrl}" width="56" height="56" alt="ShiftSpace logo" style="display:block;border:0">`;
   const body = JSON.stringify({
     from: sender,
     to: [email.destination],
     subject: (reminder ? "🌙 " : "🚀 ") + email.subject,
-    text: [intro, email.message, signOff + "\n— ShiftSpace"].join("\n\n"),
+    text: paragraphs.join("\n\n"),
+    html: `<div style="font-family:Arial,sans-serif;line-height:1.5">${
+      paragraphs
+        .map(emailParagraph).join("")
+    }${footer}</div>`,
   });
   const deadline = Date.now() + 10_000;
   for (let attempt = 0; attempt < 3; attempt++) {
