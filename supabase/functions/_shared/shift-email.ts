@@ -14,6 +14,19 @@ export async function sendShiftEmail(
   apiKey: string,
   send = fetch,
 ): Promise<DeliveryStatus> {
+  const reminder = email.subject === "ShiftSpace coverage reminder";
+  const intro = reminder
+    ? "Hi there! 🌙 Here's a quick reminder as your shift gets closer."
+    : "Good news from ShiftSpace! 🚀";
+  const signOff = reminder
+    ? "Thanks for keeping your team in the loop. ✨"
+    : "Thanks for helping your team stay in orbit. 🪐";
+  const body = JSON.stringify({
+    from: sender,
+    to: [email.destination],
+    subject: (reminder ? "🌙 " : "🚀 ") + email.subject,
+    text: [intro, email.message, signOff + "\n— ShiftSpace"].join("\n\n"),
+  });
   const deadline = Date.now() + 10_000;
   for (let attempt = 0; attempt < 3; attempt++) {
     const remaining = deadline - Date.now();
@@ -28,12 +41,7 @@ export async function sendShiftEmail(
           "content-type": "application/json",
           "idempotency-key": `shiftspace-email/${email.id}`,
         },
-        body: JSON.stringify({
-          from: sender,
-          to: [email.destination],
-          subject: email.subject,
-          text: email.message,
-        }),
+        body,
         redirect: "error",
         signal: AbortSignal.timeout(remaining),
       });
