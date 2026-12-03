@@ -1,0 +1,92 @@
+:root {
+  color-scheme: dark;
+  --space: #090c11;
+  --surface: #0f141c;
+  --line: #29323e;
+  --text: #edf1f5;
+  --muted: #aab5c3;
+  --aqua: #9bcfc7;
+  font: 16px/1.5 "Avenir Next", Avenir, system-ui, sans-serif;
+  color: var(--text);
+  background: var(--space);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  min-height: 100vh;
+  margin: 0;
+  background-image:
+    radial-gradient(circle at 10% 13%, #73969a55 0.6px, transparent 1.6px),
+    radial-gradient(circle at 87% 38%, #b5d2dd40 0.7px, transparent 1.6px),
+    radial-gradient(circle at 41% 77%, #adc6d745 0.6px, transparent 1.8px);
+  background-size: 267px 223px, 337px 269px, 309px 327px;
+}
+.shell { max-width: 83rem; margin: auto; padding: 0 clamp(1rem, 4vw, 4rem) 3rem; }
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 5rem;
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: .65rem; font-weight: 600; letter-spacing: .035em; }
+.orbit {
+  width: 1.4rem;
+  height: .75rem;
+  border: 1px solid var(--aqua);
+  border-radius: 50%;
+  transform: rotate(-32deg);
+  display: grid;
+  place-items: center;
+}
+.orbit::after { content: ""; width: .26rem; height: .26rem; border-radius: 50%; background: var(--aqua); }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 500; letter-spacing: -.035em; line-height: 1.15; }
+button, input { font: inherit; border-radius: .35rem; }
+button {
+  border: 1px solid var(--aqua);
+  background: var(--aqua);
+  color: var(--space);
+  font-weight: 600;
+  padding: .5rem .85rem;
+  cursor: pointer;
+}
+button:disabled { cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--aqua); outline-offset: 3px; }
+.secondary { background: var(--surface); color: var(--text); border-color: var(--line); }
+.sign-in { width: min(100%, 24rem); margin: 4rem auto 1.25rem; }
+.sign-in form { display: grid; gap: .65rem; margin-top: 1.8rem; }
+.sign-in input { min-width: 0; padding: .65rem; color: var(--text); background: var(--surface); border: 1px solid var(--line); }
+.sign-in input + label { margin-top: .3rem; }
+.sign-in button { margin-top: .6rem; }
+#notice:empty { display: none; }
+#notice { margin-top: 1.25rem; color: var(--muted); }
+.month-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: .3rem 1.25rem; margin: 2.5rem 0 1.5rem; }
+.month-heading p, .calendar-note { color: var(--muted); font-size: .9rem; }
+.weekdays, .calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; }
+.weekdays { color: var(--muted); font-size: .78rem; letter-spacing: .05em; }
+.weekdays span { padding: .3rem .65rem; }
+.calendar { list-style: none; padding: 0; margin: .35rem 0 0; }
+.day { min-width: 0; min-height: 6.5rem; padding: .6rem; border: 1px solid var(--line); background: #0d1219e8; }
+.day-heading { font-size: .85rem; font-weight: 500; }
+.day-number { color: var(--muted); font-variant-numeric: tabular-nums; }
+.day-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.shift { margin-top: .55rem; padding: .5rem; border: 1px solid #344950; border-radius: .35rem; background: #131b24; }
+.open { color: var(--aqua); font-size: .68rem; font-weight: 700; }
+.shift-time { font-size: .78rem; font-weight: 600; }
+.requester, .reason { font-size: .78rem; overflow-wrap: anywhere; }
+.reason { color: var(--muted); margin-top: .28rem; }
+.claim { margin-top: .5rem; font-size: .73rem; padding: .25rem .55rem; color: #a4c2bf; border-color: #425b5d; background: #1e3032; }
+.calendar-note { margin-top: .95rem; }
+.review { margin-top: 2.4rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+.review h2 { font-size: 1rem; font-weight: 600; }
+.review ul { padding-left: 1.25rem; color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
+
+@media (max-width: 52rem) {
+  .weekdays, .empty-day { display: none; }
+  .calendar { display: block; }
+  .day { min-height: 0; margin-bottom: .8rem; padding: .75rem; }
+  .day-number { display: none; }
+  .day-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  .shift-time, .requester, .reason { font-size: .9rem; }
+}

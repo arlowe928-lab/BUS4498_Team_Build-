@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>ShiftSpace</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="orbit" aria-hidden="true"></span> ShiftSpace</div>
+      <button id="sign-out" class="secondary" type="button" hidden>Sign out</button>
+    </header>
+    <section id="sign-in" class="sign-in" aria-labelledby="sign-in-title" hidden>
+      <h1 id="sign-in-title">Sign in</h1>
+      <form id="sign-in-form">
+        <label for="email">Work email</label>
+        <input id="email" type="email" autocomplete="username" required>
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+        <button type="submit">Sign in</button>
+      </form>
+    </section>
+    <p id="notice" role="status" aria-live="polite"></p>
+    <section id="dashboard" aria-labelledby="month" hidden>
+      <div class="month-heading">
+        <h1 id="month"></h1>
+        <p>Pacific time</p>
+      </div>
+      <div class="weekdays" aria-hidden="true">
+        <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+      </div>
+      <ol id="calendar" class="calendar" aria-label="Open shift calendar"></ol>
+      <p id="calendar-note" class="calendar-note"></p>
+      <section id="review" class="review" aria-labelledby="review-title" hidden>
+        <h2 id="review-title">Dashboard issues</h2>
+        <ul id="issues"></ul>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

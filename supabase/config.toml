@@ -9,3 +9,6 @@ verify_jwt = false
 
 [functions.store-shift-request]
 verify_jwt = false
+
+[functions.list-open-shifts]
+verify_jwt = false
