@@ -6,3 +6,6 @@ verify_jwt = false
 
 [functions.validate-shift-record]
 verify_jwt = false
+
+[functions.store-shift-request]
+verify_jwt = false

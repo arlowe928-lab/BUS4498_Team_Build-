@@ -12,7 +12,7 @@ function getRetryDelay(value: string | null, now: number): number {
   return Number.isFinite(date) ? Math.max(0, date - now) : 500;
 }
 
-export async function sendFormatReply(
+export async function sendGroupMeReply(
   botId: string | undefined,
   text: string,
   {

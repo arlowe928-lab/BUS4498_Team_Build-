@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import { getServerKey, matchesServerKey } from "../_shared/server-key.ts";
-import { sendFormatReply } from "./groupme.ts";
+import { sendGroupMeReply } from "../_shared/groupme.ts";
 import { formatErrorReply, validateShiftRecord } from "./validation.ts";
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
@@ -43,7 +43,9 @@ Deno.serve(async (request) => {
   if (request.method !== "POST") return reply(405, "method_not_allowed");
   if (!matchesServerKey(request, serverKey)) return reply(401, "unauthorized");
   if (!enabled) return reply(503, "paused");
-  if (!database || !expectedGroup) return reply(503, "unavailable");
+  if (!database || !expectedGroup || !url || !serverKey) {
+    return reply(503, "unavailable");
+  }
 
   let input: Record<string, unknown>;
   try {
@@ -101,11 +103,53 @@ Deno.serve(async (request) => {
 
     // Only the request that inserted the format check may send a reply.
     if (inserted.length === 0) return reply(200, "duplicate");
-    if (result.isValid) return reply(200, "verified", result);
+
+    if (result.isValid) {
+      EdgeRuntime.waitUntil((async () => {
+        try {
+          const response = await fetch(
+            new URL("/functions/v1/store-shift-request", url),
+            {
+              method: "POST",
+              headers: {
+                "content-type": "application/json",
+                apikey: serverKey,
+              },
+              body: JSON.stringify(reference),
+              signal: AbortSignal.timeout(32_000),
+            },
+          );
+          void response.body?.cancel().catch(() => {});
+          if (response.ok) return;
+        } catch {
+          // The storage outcome below is also used for an unreachable endpoint.
+        }
+
+        console.error("Verified shift could not be handed off to storage");
+        try {
+          const { error } = await database.from("shift_storage_results").upsert(
+            {
+              ...reference,
+              status: "failed",
+              failure_reason: "storage_handoff_failed",
+            },
+            { onConflict: "group_id,message_id", ignoreDuplicates: true },
+          ).abortSignal(AbortSignal.timeout(3_000));
+          if (error) {
+            console.error(
+              "Shift storage handoff failure could not be recorded",
+            );
+          }
+        } catch {
+          console.error("Shift storage handoff failure could not be recorded");
+        }
+      })());
+      return reply(200, "verified", result);
+    }
 
     EdgeRuntime.waitUntil((async () => {
       try {
-        const delivery = await sendFormatReply(
+        const delivery = await sendGroupMeReply(
           botId,
           formatErrorReply(result.failedFields),
         );
