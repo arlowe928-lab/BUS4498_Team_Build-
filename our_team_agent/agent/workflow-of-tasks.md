@@ -18,7 +18,7 @@ The GroupMe bot sends new group messages to a Supabase callback. It starts the w
 
 T1 · Sort Shift Coverage Information: The AI model reads the message and pulls the employee's first name and last initial, shift date, shift time, and reason for coverage (school, personal, family, or other). It converts the date to YYYY-MM-DD.
 
-T1 routes to T2 · Check Message Format, where ShiftSpace checks every field against the format rules.
+T1 routes completed results to T2 · Check Message Format, where ShiftSpace checks every field against the format rules. If T1 holds the request, ShiftBot posts a brief explanation in the designated GroupMe group and the request stays with the Manager for review.
 
 T2 routes to D1 · Message Correctly Formatted?
 
@@ -52,7 +52,8 @@ flowchart TD
     STOP1(["Formatting Error: reply sent, employee resends"])
     STOP2(["Not Eligible: shift stays open"])
     START --> T1
-    T1 --> T2
+    T1 -->|"Details extracted"| T2
+    T1 -->|"Held"| HOLD1(["Reply with reason and hold for Manager review"])
     T2 --> D1
     D1 -->|"Yes"| T3
     D1 -->|"No"| STOP1

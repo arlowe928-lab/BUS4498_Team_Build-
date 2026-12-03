@@ -1,0 +1,67 @@
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.117.2";
+import { sendGroupMeReply } from "../_shared/groupme.ts";
+
+type MessageReference = { group_id: string; message_id: string };
+
+export function holdReplyText(reason: string): string {
+  switch (reason) {
+    case "multiple_shifts":
+      return "This request is on hold because it lists more than one shift. Please send one shift per message.";
+    case "instruction_attempt":
+      return "This request is on hold because it includes instructions unrelated to shift coverage. Please send just the shift details.";
+    case "inference_limit_reached":
+      return "ShiftSpace reached its processing limit for this request. The request is on hold for the Manager.";
+    case "inference_budget_unavailable":
+    case "processing_interrupted":
+      return "ShiftSpace couldn’t finish processing this request. It is on hold for the Manager.";
+    default:
+      return "ShiftSpace couldn’t read the shift details from this request. It is on hold for the Manager.";
+  }
+}
+
+export async function postHoldReply(
+  client: SupabaseClient,
+  reference: MessageReference,
+  botId: string | undefined,
+): Promise<void> {
+  try {
+    // Reserve delivery before calling GroupMe. A lost response also leaves
+    // the reply uncertain for review instead of sending it a second time.
+    const { data: claimed, error: claimError } = await client
+      .from("shift_extractions")
+      .update({
+        hold_reply_status: "uncertain",
+        hold_reply_failure_reason: "groupme_delivery_unconfirmed",
+      })
+      .match(reference)
+      .eq("status", "held")
+      .eq("hold_reply_status", "pending")
+      .select("reason")
+      .abortSignal(AbortSignal.timeout(3_000));
+    if (claimError) throw claimError;
+    const holding = claimed[0];
+    if (!holding) return;
+
+    const delivery = await sendGroupMeReply(
+      botId,
+      holdReplyText(holding.reason),
+    );
+    if (delivery.failure_reason) {
+      console.error(
+        "Shift extraction hold reply failed",
+        delivery.failure_reason,
+      );
+    }
+    const { error } = await client.from("shift_extractions")
+      .update({
+        hold_reply_status: delivery.reply_status,
+        hold_reply_failure_reason: delivery.failure_reason,
+      })
+      .match(reference)
+      .eq("hold_reply_status", "uncertain")
+      .abortSignal(AbortSignal.timeout(3_000));
+    if (error) throw error;
+  } catch {
+    console.error("Shift extraction hold reply state could not be recorded");
+  }
+}

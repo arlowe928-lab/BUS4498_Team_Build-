@@ -7,6 +7,7 @@ import {
   InvalidModelOutput,
   outputSchema,
 } from "./extraction.ts";
+import { postHoldReply } from "./hold-reply.ts";
 
 const serverKey = getServerKey();
 const url = Deno.env.get("SUPABASE_URL");
@@ -14,6 +15,7 @@ const model = "claude-sonnet-5-5";
 const apiKey = Deno.env.get("Claude_API_Key")?.trim();
 const expectedGroup = Deno.env.get("GROUPME_GROUP_ID");
 const enabled = Deno.env.get("GROUPME_WEBHOOK_ENABLED") === "true";
+const botId = Deno.env.get("Test_ShiftBot_ID")?.trim();
 const database = url && serverKey
   ? createClient(url, serverKey, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -75,6 +77,10 @@ Deno.serve(async (request) => {
   }
 
   const receipt = { p_group_id: expectedGroup, p_message_id: input.message_id };
+  const formatReference = {
+    group_id: expectedGroup,
+    message_id: input.message_id,
+  };
   try {
     const startedRun = await database.rpc("start_shift_extraction", {
       ...receipt,
@@ -82,7 +88,10 @@ Deno.serve(async (request) => {
     })
       .abortSignal(AbortSignal.timeout(2_000));
     if (startedRun.error) throw startedRun.error;
-    if (startedRun.data !== true) return reply(200, "duplicate");
+    if (startedRun.data !== true) {
+      EdgeRuntime.waitUntil(postHoldReply(database, formatReference, botId));
+      return reply(200, "duplicate");
+    }
 
     const outcome = await extractShift(input.text, started + 25_000, {
       reserveCall: async (signal) => {
@@ -137,10 +146,6 @@ Deno.serve(async (request) => {
 
     if (outcome.status === "ready_for_validation") {
       EdgeRuntime.waitUntil((async () => {
-        const formatReference = {
-          group_id: receipt.p_group_id,
-          message_id: receipt.p_message_id,
-        };
         let failure = "validation_unavailable";
         for (let attempt = 0; attempt < 2; attempt++) {
           failure = "validation_unavailable";
@@ -184,6 +189,8 @@ Deno.serve(async (request) => {
           );
         }
       })());
+    } else {
+      EdgeRuntime.waitUntil(postHoldReply(database, formatReference, botId));
     }
 
     console.info("Shift extraction", outcome.status, outcome.reason ?? "");
