@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>ShiftSpace</title>
-  <link rel="stylesheet" href="./styles.css?v=ufo-flyby">
+  <link rel="stylesheet" href="./styles.css?v=claimed-calendar">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
-  <script defer src="./app.js?v=shift-email"></script>
+  <script defer src="./app.js?v=claimed-calendar"></script>
 </head>
 <body>
   <div class="ufo-background" aria-hidden="true">
@@ -36,12 +36,16 @@
       <div class="month-heading">
         <h1 id="month"></h1>
         <p>Pacific time</p>
+        <label class="calendar-toggle">
+          <input id="show-claimed" type="checkbox" aria-controls="calendar">
+          Show claimed shifts
+        </label>
       </div>
       <p id="claim-notice" role="status" aria-live="polite"></p>
       <div class="weekdays" aria-hidden="true">
         <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
       </div>
-      <ol id="calendar" class="calendar" aria-label="Open shift calendar"></ol>
+      <ol id="calendar" class="calendar" aria-label="Shift calendar"></ol>
       <p id="calendar-note" class="calendar-note"></p>
       <section id="review" class="review" aria-labelledby="review-title" hidden>
         <h2 id="review-title">Dashboard issues</h2>

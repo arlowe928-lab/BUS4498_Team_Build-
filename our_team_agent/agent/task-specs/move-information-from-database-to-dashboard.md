@@ -9,7 +9,7 @@
 
 ## 1. Task Description
 
-ShiftSpace shows open shifts on the dashboard calendar for the current calendar month in Pacific time. The calendar switches to the new month on the first day of that month. Valid requests for future months are saved by T3 and appear when their month begins if the shifts are still open. Signed-in employees can see each shift’s coverage reason category.
+ShiftSpace shows open shifts on the dashboard calendar for the current calendar month in Pacific time. The calendar switches to the new month on the first day of that month. Valid requests for future months are saved by T3 and appear when their month begins if the shifts are still open. Signed-in employees can see each shift’s coverage reason category. The Show claimed shifts toggle also displays fully claimed shifts from the same month. The dashboard reads these records from Supabase across sign-ins and labels them Claimed. A partially covered shift continues to display its remaining open hours.
 
 ## 2. Inputs
 
@@ -35,8 +35,8 @@ ShiftSpace shows open shifts on the dashboard calendar for the current calendar 
 ### Tool 1
 
 - **Tool name:** Dashboard Page
-- **Input:** Rows in `shift_requests` with status "open" and a shift date from the first day of the current month up to the first day of the next month, exclusive.
-- **Output:** Calendar view of open shifts
+- **Input:** Current-month rows in `shift_requests` with status "open" and, when requested, status "claimed". Open rows use the saved claim records to show the hours still available.
+- **Output:** Calendar view of open shifts and, when the toggle is on, fully claimed shifts without a Claim button.
 - **Implementation Route:** A page in the ShiftSpace web app that reads from our Supabase database
 - **Integration approach:** The Supabase Edge Function verifies the caller’s sign-in and ShiftSpace access before returning the open shifts, including their coverage reason category.
 - **Role in this task:** Displays open shifts and updates when a shift is added or claimed
