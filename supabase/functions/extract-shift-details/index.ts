@@ -8,6 +8,7 @@ import {
   outputSchema,
 } from "./extraction.ts";
 import { postRequestReply } from "./request-reply.ts";
+import { mentionsShiftSpace } from "../_shared/trigger.ts";
 
 const serverKey = getServerKey();
 const url = Deno.env.get("SUPABASE_URL");
@@ -71,7 +72,7 @@ Deno.serve(async (request) => {
   if (
     input.group_id !== expectedGroup || typeof input.message_id !== "string" ||
     !idPattern.test(input.message_id) || typeof input.text !== "string" ||
-    !input.text.startsWith("ShiftSpace:")
+    !mentionsShiftSpace(input.text)
   ) {
     return reply(400, "invalid_message");
   }

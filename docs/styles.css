@@ -224,6 +224,24 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--aqua); outl
 }
 
 .claim:not(:disabled) { background: var(--aqua); color: var(--space); }
+.claim {
+  transition: transform .22s cubic-bezier(.34, 1.56, .64, 1), box-shadow .22s ease;
+}
+.claim:not(:disabled):hover,
+.claim:not(:disabled):focus-visible {
+  transform: translateY(-3px) scale(1.07);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, .35), 0 0 10px color-mix(in srgb, var(--aqua) 45%, transparent);
+}
+.claim:not(:disabled):active {
+  transform: translateY(-1px) scale(1.02);
+  transition-duration: .08s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .claim { transition: none; }
+  .claim:not(:disabled):hover,
+  .claim:not(:disabled):focus-visible,
+  .claim:not(:disabled):active { transform: none; }
+}
 #claim-notice:not(:empty) { color: var(--aqua); margin-bottom: 1rem; }
 dialog {
   width: min(28rem, calc(100% - 2rem));

@@ -24,7 +24,7 @@ On inference failure or exhausted limits: "Set status to unresolved, log the fai
 
 - **Input name:** Employee Shift Coverage Request Message
 - **What it contains:** Unstructured or semi-structured text message containing employee identification, shift date, shift start and end times, and the reason the employee needs coverage
-- **Source:** An employee message in the designated GroupMe group that begins with `ShiftSpace:`, delivered by the GroupMe bot callback to Supabase. The callback passes the message text to T1 and uses the group ID and message ID to prevent duplicate processing.
+- **Source:** An employee message in the designated GroupMe group that mentions "shift space" anywhere (any capitalization, with or without a space), delivered by the GroupMe bot callback to Supabase. The callback passes the message text to T1 and uses the group ID and message ID to prevent duplicate processing.
 
 ## 3. Tool Permissions and Boundaries
 
