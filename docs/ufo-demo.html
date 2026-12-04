@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="./styles.css"><script src="./abduction.js"></script>
+<style>.demo{display:grid;grid-template-columns:repeat(5,1fr);gap:.5rem;padding:16rem 2rem 2rem;max-width:60rem;margin:auto}</style>
+</head><body>
+<ol class="calendar demo" style="list-style:none">
+<li class="day"><h2 class="day-heading"><span class="day-number">3</span></h2></li>
+<li class="day"><h2 class="day-heading"><span class="day-number">4</span></h2>
+<article class="shift" id="target"><span class="open">Open</span><p class="shift-time">10:00 AM–12:00 PM</p><p class="requester">Michael H.</p><p class="reason">Coverage reason · School</p><button class="claim" type="button">Claim</button></article></li>
+<li class="day"><h2 class="day-heading"><span class="day-number">5</span></h2></li>
+<li class="day"><h2 class="day-heading"><span class="day-number">6</span></h2>
+<article class="shift"><span class="open">Open</span><p class="shift-time">1:00 PM–5:00 PM</p><p class="requester">Ethan A.</p><button class="claim" type="button">Claim</button></article></li>
+<li class="day"><h2 class="day-heading"><span class="day-number">7</span></h2></li>
+</ol>
+<p style="text-align:center;color:#aab5c3">Demo: <button onclick="location.reload()">Replay</button></p>
+<script>setTimeout(() => abductShift(document.getElementById("target")), 600);</script>
+</body></html>
