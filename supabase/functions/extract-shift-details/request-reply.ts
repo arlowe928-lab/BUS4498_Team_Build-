@@ -9,8 +9,7 @@ export function requestReplyText(status: string, reason: string): string {
   }
   if (status === "invalid") {
     return "This request was rejected because it lists more than one shift. Please send one message per shift.\n" +
-      "Use this format: ShiftSpace: [first name] [last initial] needs coverage on " +
-      "[MM/DD/YYYY] from [hh:mm am/pm] to [hh:mm am/pm] for [reason category].";
+      "Example: shift space, can someone cover me Friday 12/4 from 10 to 12pm for school?";
   }
   switch (reason) {
     case "multiple_shifts":

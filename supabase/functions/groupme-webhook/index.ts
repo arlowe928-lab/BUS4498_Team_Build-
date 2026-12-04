@@ -9,13 +9,17 @@ Deno.serve(createHandler({
   groupId: Deno.env.get("GROUPME_GROUP_ID"),
   enabled: Deno.env.get("GROUPME_WEBHOOK_ENABLED") === "true",
   saveReceipt: url && serverKey
-    ? async (receipt, messageText) => {
+    ? async (receipt, messageText, senderName) => {
       const response = await fetch(
         new URL("/functions/v1/extract-shift-details", url),
         {
           method: "POST",
           headers: { "content-type": "application/json", apikey: serverKey },
-          body: JSON.stringify({ ...receipt, text: messageText }),
+          body: JSON.stringify({
+            ...receipt,
+            text: messageText,
+            sender_name: senderName,
+          }),
           signal: AbortSignal.timeout(30_000),
         },
       );

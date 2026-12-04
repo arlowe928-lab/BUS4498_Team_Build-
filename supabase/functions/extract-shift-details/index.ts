@@ -2,10 +2,11 @@ import Anthropic from "npm:@anthropic-ai/sdk@0.131.0";
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import { getServerKey, matchesServerKey } from "../_shared/server-key.ts";
 import {
+  buildInstructions,
   extractShift,
-  instructions,
   InvalidModelOutput,
   outputSchema,
+  pacificToday,
 } from "./extraction.ts";
 import { postRequestReply } from "./request-reply.ts";
 import { mentionsShiftSpace } from "../_shared/trigger.ts";
@@ -98,7 +99,13 @@ Deno.serve(async (request) => {
       return reply(200, "duplicate");
     }
 
+    const senderName = typeof input.sender_name === "string" &&
+        input.sender_name.length <= 100
+      ? input.sender_name
+      : null;
+    const instructions = buildInstructions(pacificToday(new Date()));
     const outcome = await extractShift(input.text, started + 25_000, {
+      senderName,
       reserveCall: async (signal) => {
         const { data, error } = await database.rpc(
           "reserve_shift_extraction_call",
