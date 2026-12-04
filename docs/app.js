@@ -362,6 +362,9 @@ const claimSubmit = claimForm.querySelector('[type="submit"]');
 function setClaimTimes() {
   const partial = fields.coverage.value === "partial";
   ui["claim-times"].hidden = !partial;
+  // Disabled fields skip the browser's checks, so a bad time left in the
+  // hidden partial fields can't silently block a full claim.
+  ui["claim-times"].disabled = !partial;
   fields.start.required = partial;
   fields.end.required = partial;
 }
