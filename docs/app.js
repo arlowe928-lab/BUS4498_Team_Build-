@@ -425,19 +425,30 @@ claimForm.addEventListener("submit", async (event) => {
   ) {
     ui["claim-dialog"].close();
     ui["claim-notice"].textContent = claimMessage(status);
-    const coversWholeShift = status === "claimed" &&
+    const claimed = status === "claimed";
+    const coversWholeShift = claimed &&
       input.start.slice(0, 5) === selectedShift.start.slice(0, 5) &&
       input.end.slice(0, 5) === selectedShift.end.slice(0, 5);
-    const card = coversWholeShift
+    const card = claimed
       ? [...ui.calendar.querySelectorAll("[data-shift-id]")]
         .find((node) => node.dataset.shiftId === String(selectedShift.id))
       : undefined;
-    if (card && window.abductShift) {
+    // Whole shift: the UFO beams it up. Part of it: the space dog bites off
+    // the hours that were taken.
+    const animation = !card
+      ? undefined
+      : coversWholeShift
+      ? window.abductShift?.(card)
+      : window.spaceDogBite?.(card, {
+        range: shortTimeRange(input.start, input.end),
+        name: `${input.first_name} ${input.last_initial.toUpperCase()}.`,
+      });
+    if (animation) {
       request?.abort();
       request = undefined;
       abducting = true;
       try {
-        await window.abductShift(card);
+        await animation;
       } finally {
         abducting = false;
       }
