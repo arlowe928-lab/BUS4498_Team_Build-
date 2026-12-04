@@ -103,6 +103,24 @@ function shortTimeRange(start, end) {
     : `${a.clock} ${a.period}–${b.clock} ${b.period}`;
 }
 
+// The open hours left after a partial claim, as card text. Taking hours
+// from the middle leaves two pieces: "10–10:30 AM, 11:30 AM–12 PM".
+function remainingHours(shift, claimStart, claimEnd) {
+  const start = shift.start.slice(0, 5);
+  const end = shift.end.slice(0, 5);
+  const from = claimStart.slice(0, 5);
+  const to = claimEnd.slice(0, 5);
+  const pieces = [];
+  if (from > start) pieces.push([start, from]);
+  if (to < end) pieces.push([to, end]);
+  if (!pieces.length) return undefined;
+  return {
+    full: pieces.map(([a, b]) => `${formatTime(a)}–${formatTime(b)}`)
+      .join(", "),
+    short: pieces.map(([a, b]) => shortTimeRange(a, b)).join(", "),
+  };
+}
+
 function renderCalendar(month, shifts, claimedShifts = []) {
   calendarData = { month, shifts, claimedShifts };
   const visible = ui["show-claimed"].checked
@@ -442,6 +460,7 @@ claimForm.addEventListener("submit", async (event) => {
       : window.spaceDogBite?.(card, {
         range: shortTimeRange(input.start, input.end),
         name: `${input.first_name} ${input.last_initial.toUpperCase()}.`,
+        remaining: remainingHours(selectedShift, input.start, input.end),
       });
     if (animation) {
       request?.abort();

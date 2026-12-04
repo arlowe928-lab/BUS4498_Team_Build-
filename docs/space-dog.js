@@ -1,7 +1,8 @@
 // Space dog: when someone claims part of a shift, a dog in a space suit
 // trots in, bites the card, pulls out the claimed hours on a ticket, shows
 // it to the user, and walks off with it. Exposes
-// window.spaceDogBite(card, { range, name }), which resolves when done.
+// window.spaceDogBite(card, { range, name, remaining }), which resolves when
+// done. remaining = { full, short } is the card's new time text, if any.
 (() => {
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -105,7 +106,38 @@
     }
   }
 
-  async function bite(card, { range, name }) {
+  // Swap the card's time for the hours still open, with a little glow.
+  function updateCardTime(card, remaining) {
+    card.classList.remove("bitten");
+    card.style.webkitMaskImage = "";
+    card.style.maskImage = "";
+    if (!remaining) return;
+    for (const [selector, text] of [
+      [".shift-time", remaining.full],
+      [".shift-time-short", remaining.short],
+    ]) {
+      const node = card.querySelector(selector);
+      if (!node) continue;
+      node.animate([
+        { opacity: 1, transform: "translateY(0)" },
+        { opacity: 0, transform: "translateY(-6px)" },
+      ], { duration: 160, easing: "ease-in" }).finished.then(() => {
+        node.textContent = text;
+        node.animate([
+          { opacity: 0, transform: "translateY(6px)", color: "#ffd66b" },
+          { opacity: 1, transform: "translateY(0)", color: "#ffd66b", offset: 0.4 },
+          { opacity: 1, transform: "translateY(0)" },
+        ], { duration: 1100, easing: "ease-out" });
+      });
+    }
+    card.animate([
+      { boxShadow: "0 0 0 0 #ffd66b00" },
+      { boxShadow: "0 0 0 2px #ffd66baa, 0 0 18px #ffd66b66", offset: 0.3 },
+      { boxShadow: "0 0 0 0 #ffd66b00" },
+    ], { duration: 1200, easing: "ease-out" });
+  }
+
+  async function bite(card, { range, name, remaining }) {
     if (!card?.isConnected) return;
     if (reduceMotion.matches) {
       await card.animate([{ opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }], {
@@ -114,8 +146,11 @@
       return;
     }
 
-    card.scrollIntoView({ behavior: "smooth", block: "center" });
-    await wait(450);
+    const before = card.getBoundingClientRect();
+    if (before.top < 80 || before.bottom > window.innerHeight - 20) {
+      card.scrollIntoView({ behavior: "smooth", block: "center" });
+      await wait(400);
+    }
 
     const rect = card.getBoundingClientRect();
     const viewportWidth = window.innerWidth;
@@ -153,13 +188,13 @@
       { transform: `translate(${startX}px, -24px)` },
       { transform: `translate(${startX * 0.4}px, 10px)`, offset: 0.55 },
       { transform: "translate(0, 0)" },
-    ], { duration: 1500, easing: "cubic-bezier(.25, .7, .35, 1)", fill: "forwards" })
+    ], { duration: 1000, easing: "cubic-bezier(.25, .7, .35, 1)", fill: "forwards" })
       .finished;
     dog.classList.remove("walking");
 
     // 2. Sniff.
     dog.classList.add("sniffing");
-    await wait(650);
+    await wait(350);
     dog.classList.remove("sniffing");
 
     // 3. Chomp.
@@ -169,7 +204,7 @@
       { transform: "translate(0, 0)" },
       { transform: `translate(${lunge}px, 2px)`, offset: 0.55 },
       { transform: `translate(${lunge * 0.6}px, 1px)` },
-    ], { duration: 340, easing: "cubic-bezier(.5, 0, .5, 1.4)", fill: "forwards" })
+    ], { duration: 280, easing: "cubic-bezier(.5, 0, .5, 1.4)", fill: "forwards" })
       .finished;
     const yPercent = ((biteY - rect.top) / rect.height) * 100;
     const mask = biteMask(side, yPercent);
@@ -205,13 +240,13 @@
       { transform: `translate(${backUp * 0.35}px, -2px) rotate(${fromRight ? 4 : -4}deg)`, offset: 0.4 },
       { transform: `translate(${backUp * 0.3}px, 0) rotate(0deg)`, offset: 0.55 },
       { transform: `translate(${backUp}px, 0)` },
-    ], { duration: 900, easing: "ease-in-out", fill: "forwards" });
+    ], { duration: 650, easing: "ease-in-out", fill: "forwards" });
     await ticket.animate([
       { transform: "translate(0, 0) scale(.15) rotate(0deg)", opacity: 0 },
       { transform: `translate(${tugX * 0.2}px, 0) scale(.3) rotate(${fromRight ? -6 : 6}deg)`, opacity: 1, offset: 0.4 },
       { transform: `translate(${tugX * 0.25}px, 0) scale(.32) rotate(0deg)`, offset: 0.55 },
       { transform: `translate(${tugX}px, 0) scale(.42) rotate(${fromRight ? 8 : -8}deg)`, opacity: 1 },
-    ], { duration: 900, easing: "ease-in-out", fill: "forwards" }).finished;
+    ], { duration: 650, easing: "ease-in-out", fill: "forwards" }).finished;
 
     // 5. Proudly show it off.
     dog.classList.add("proud");
@@ -228,11 +263,12 @@
         offset: 0.7,
       },
       { transform: `translate(${showX - fromLeft + tugX}px, ${showY - biteY}px) scale(1) rotate(0deg)` },
-    ], { duration: 650, easing: "cubic-bezier(.3, 1.4, .5, 1)", fill: "forwards" })
+    ], { duration: 480, easing: "cubic-bezier(.3, 1.4, .5, 1)", fill: "forwards" })
       .finished;
     ticket.classList.add("shown");
     sparkles(layer, showX, showY);
-    await wait(1700);
+    updateCardTime(card, remaining);
+    await wait(1200);
     ticket.classList.remove("shown");
 
     // 6. Pop it back in the mouth and walk off.
@@ -240,7 +276,7 @@
     await ticket.animate([
       { transform: `translate(${showX - fromLeft + tugX}px, ${showY - biteY}px) scale(1)` },
       { transform: `translate(${exitMouthX - edgeX}px, 0) scale(.38) rotate(${fromRight ? 10 : -10}deg)` },
-    ], { duration: 380, easing: "ease-in", fill: "forwards" }).finished;
+    ], { duration: 280, easing: "ease-in", fill: "forwards" }).finished;
     dog.classList.remove("proud");
 
     flip.classList.toggle("facing-left");
@@ -248,7 +284,7 @@
     const exitX = fromRight ? viewportWidth - dogX + 60 : -dogX - dogW - 60;
     const travel = exitX - backUp;
     const exitOptions = {
-      duration: 1500,
+      duration: 1000,
       easing: "cubic-bezier(.4, 0, .7, 1)",
       fill: "forwards",
     };
