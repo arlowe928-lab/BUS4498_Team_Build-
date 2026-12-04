@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>ShiftSpace</title>
-  <link rel="stylesheet" href="./styles.css?v=edit-shifts">
+  <link rel="stylesheet" href="./styles.css?v=skill-demos">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
   <script defer src="./abduction.js?v=edit-shifts"></script>
   <script defer src="./space-dog.js?v=edit-shifts"></script>
-  <script defer src="./app.js?v=edit-shifts"></script>
+  <script defer src="./app.js?v=skill-demos"></script>
 </head>
 <body>
   <div class="ufo-background" aria-hidden="true">
@@ -44,6 +44,14 @@
         </label>
       </div>
       <p id="claim-notice" role="status" aria-live="polite"></p>
+      <section id="skill-demos" class="skill-demos" aria-labelledby="skill-demos-title" hidden>
+        <h2 id="skill-demos-title">Skill demos</h2>
+        <fieldset id="demo-actions" aria-label="Run a Skill demo">
+          <button type="button" class="secondary" data-skill="scoreboard">Post scoreboard to ShiftSpaceTest</button>
+          <button type="button" class="secondary" data-skill="reminder">Email a test reminder</button>
+        </fieldset>
+        <p id="demo-feedback" role="status"></p>
+      </section>
       <div class="weekdays" aria-hidden="true">
         <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
       </div>

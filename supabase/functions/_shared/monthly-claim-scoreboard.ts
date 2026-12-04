@@ -72,6 +72,20 @@ export function formatScoreboard(
   return `${header}\n\n${lines.join("\n")}`;
 }
 
+export async function readClaimScoreboard(
+  db: SupabaseClient,
+  month: string,
+): Promise<string> {
+  const planets = planetRanks(scoreboardSkill);
+  const { data: totals, error: tallyError } = await db.rpc(
+    "monthly_shift_claim_totals",
+    { p_month: month, p_limit: planets.length },
+  ).abortSignal(AbortSignal.timeout(3_000));
+  if (tallyError) throw tallyError;
+
+  return formatScoreboard(month, totals as ClaimTotal[], planets);
+}
+
 export async function deliverMonthlyClaimScoreboard(
   db: SupabaseClient,
   bot: string | undefined,
@@ -89,14 +103,7 @@ export async function deliverMonthlyClaimScoreboard(
   if (lookupError) throw lookupError;
   if (existing) return;
 
-  const planets = planetRanks(scoreboardSkill);
-  const { data: totals, error: tallyError } = await db.rpc(
-    "monthly_shift_claim_totals",
-    { p_month: month, p_limit: planets.length },
-  ).abortSignal(AbortSignal.timeout(3_000));
-  if (tallyError) throw tallyError;
-
-  const message = formatScoreboard(month, totals as ClaimTotal[], planets);
+  const message = await readClaimScoreboard(db, month);
   if (message.length > 1000) {
     throw new Error("Scoreboard exceeds the GroupMe limit");
   }

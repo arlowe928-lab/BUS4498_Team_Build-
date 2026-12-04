@@ -10,6 +10,9 @@ const ui = Object.fromEntries(
     "password",
     "notice",
     "dashboard",
+    "skill-demos",
+    "demo-actions",
+    "demo-feedback",
     "month",
     "calendar",
     "calendar-note",
@@ -873,6 +876,69 @@ ui["reminder-form"].addEventListener("submit", async (event) => {
   restartRefresh();
 });
 
+const demoEndpoint = `${projectUrl}/functions/v1/demo-skills`;
+const demoMessages = {
+  access_required: "This account doesn’t have demo access.",
+  sign_in_required: "Sign out and sign in again to run a demo.",
+  demo_rate_limited: "Wait a minute between demos of the same Skill.",
+  wrong_test_group:
+    "ShiftBot’s connection to ShiftSpaceTest could not be verified.",
+  demo_unavailable: "The demo is unavailable right now.",
+  uncertain:
+    "Delivery couldn’t be confirmed. Check the destination before trying again.",
+  failed: "The test message couldn’t be sent.",
+};
+
+function demoHeaders(activeSession) {
+  return {
+    apikey: publishableKey,
+    "x-shiftspace-session": activeSession.access_token,
+  };
+}
+
+async function showDemoControls(activeSession) {
+  try {
+    const response = await fetch(demoEndpoint, {
+      headers: demoHeaders(activeSession),
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (session === activeSession) ui["skill-demos"].hidden = !response.ok;
+  } catch {
+    if (session === activeSession) ui["skill-demos"].hidden = true;
+  }
+}
+
+ui["demo-actions"].addEventListener("click", async (event) => {
+  const action = event.target.dataset?.skill;
+  const controls = ui["demo-actions"];
+  if (!action || !session || ui["skill-demos"].hidden || controls.disabled) {
+    return;
+  }
+  const currentSession = sessionVersion;
+  const feedback = ui["demo-feedback"];
+  controls.disabled = true;
+  feedback.textContent = "Sending…";
+  let status = "uncertain";
+  try {
+    const response = await fetch(demoEndpoint, {
+      method: "POST",
+      headers: { ...demoHeaders(session), "content-type": "application/json" },
+      body: JSON.stringify({ action }),
+      signal: AbortSignal.timeout(25_000),
+    });
+    ({ status } = await response.json());
+  } catch {
+    // A lost response can occur after the provider accepts the message.
+  }
+  if (currentSession !== sessionVersion) return;
+  controls.disabled = false;
+  feedback.textContent = status === "sent"
+    ? (action === "scoreboard"
+      ? "Scoreboard preview sent to ShiftSpaceTest."
+      : "Test reminder sent to the demo Gmail inbox.")
+    : (demoMessages[status] ?? demoMessages.demo_unavailable);
+});
+
 if (!globalThis.supabase) {
   ui.notice.textContent =
     "ShiftSpace could not load. Reload the page to try again.";
@@ -887,6 +953,9 @@ if (!globalThis.supabase) {
     if (session?.user?.id !== nextSession?.user?.id) {
       sessionVersion++;
       calendarData = undefined;
+      ui["skill-demos"].hidden = true;
+      ui["demo-actions"].disabled = false;
+      ui["demo-feedback"].textContent = "";
       ui["show-claimed"].checked = false;
       ui["claim-notice"].textContent = "";
       if (ui["claim-dialog"].open) ui["claim-dialog"].close();
@@ -898,6 +967,7 @@ if (!globalThis.supabase) {
     ui.dashboard.hidden = !session;
     ui.notice.textContent = "";
     if (session) {
+      void showDemoControls(session);
       void refresh();
     } else {
       ui.calendar.replaceChildren();

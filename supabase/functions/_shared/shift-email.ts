@@ -6,6 +6,7 @@ type ShiftEmail = {
   destination: string;
   subject: string;
   message: string;
+  demo?: boolean;
 };
 type DeliveryStatus = "sent" | "failed" | "uncertain";
 
@@ -59,7 +60,7 @@ export async function sendShiftEmail(
   const body = JSON.stringify({
     from: sender,
     to: [email.destination],
-    subject,
+    subject: email.demo ? "[DEMO TEST] " + subject : subject,
     text: paragraphs.join("\n\n"),
     html: `<div style="font-family:Arial,sans-serif;line-height:1.5">${
       paragraphs

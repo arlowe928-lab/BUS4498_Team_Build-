@@ -72,3 +72,10 @@ flowchart TD
 On the first scheduled run after the Pacific calendar month closes, the notification job uses the [Monthly Claim Scoreboard Skill](skills/monthly-claim-scoreboard/SKILL.md) to rank claims from the previous month. ShiftBot posts one scoreboard in the designated GroupMe group. The delivery record prevents repeat posts and records whether GroupMe confirmed the request.
 
 The existing notification cron job drives this run. Deploy the scoreboard migration before redeploying `send-groupme-notification`. If the Skill changes, run `deno run --allow-read --allow-write our_team_agent/agent/skills/monthly-claim-scoreboard/scripts/bundle.ts` from the checkout to rebuild the Markdown bundled with the function.
+
+
+## 8. Skill demos
+
+The designated presenter signs in and uses **Skill demos** at the top of the dashboard. **Post scoreboard to ShiftSpaceTest** uses the current Pacific month’s saved claims and labels the GroupMe post as a month-to-date preview. **Email a test reminder** sends the same reminder wording with sample hours to the configured Gmail inbox. The demo uses its own send limit and leaves scheduled delivery records and shifts intact.
+
+To enable the buttons, apply the demo reservation migration, deploy `demo-skills`, and set `SHIFTSPACE_DEMO_PRESENTER_EMAIL` to the presenter’s verified ShiftSpace sign-in, `SHIFTSPACE_DEMO_RECIPIENT_EMAIL` to the demo inbox, and `SHIFTSPACE_DEMO_GROUP_ID` to the ShiftSpaceTest group ID. The bot must belong to that group, and it must match `GROUPME_GROUP_ID`. The demo also uses the existing ShiftBot and Resend credentials.

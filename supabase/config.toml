@@ -18,3 +18,6 @@ verify_jwt = false
 
 [functions.send-groupme-notification]
 verify_jwt = false
+
+[functions.demo-skills]
+verify_jwt = false
