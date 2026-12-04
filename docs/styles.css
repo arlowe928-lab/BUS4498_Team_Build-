@@ -202,10 +202,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--aqua); outl
 .shift { margin-top: .55rem; padding: .5rem; border: 1px solid #344950; border-radius: .35rem; background: #131b24; }
 .open, .claimed { font-size: .68rem; font-weight: 700; }
 .open { color: var(--aqua); }
-.claimed { color: var(--muted); }
+.claimed { display: inline-flex; align-items: center; gap: .25rem; padding: .08rem .35rem; border: 1px solid #635978; border-radius: 1rem; color: #d2c7eb; }
 .claimed-shift { border-color: var(--line); background: var(--surface); }
 .shift-time { font-size: .78rem; font-weight: 600; }
-.requester, .reason { font-size: .78rem; overflow-wrap: anywhere; }
+.requester, .reason, .claimed-by { font-size: .78rem; overflow-wrap: anywhere; }
+.claimed-by { margin-top: .28rem; }
 .reason { color: var(--muted); margin-top: .28rem; }
 .claim { margin-top: .5rem; font-size: .73rem; padding: .25rem .55rem; color: #a4c2bf; border-color: #425b5d; background: #1e3032; }
 .calendar-note { margin-top: .95rem; }
@@ -219,7 +220,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--aqua); outl
   .day { min-height: 0; margin-bottom: .8rem; padding: .75rem; }
   .day-number { display: none; }
   .day-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
-  .shift-time, .requester, .reason { font-size: .9rem; }
+  .shift-time, .requester, .reason, .claimed-by { font-size: .9rem; }
 }
 
 .claim:not(:disabled) { background: var(--aqua); color: var(--space); }

@@ -123,10 +123,16 @@ function renderCalendar(month, shifts, claimedShifts = []) {
         "article",
         shift.claimed ? "shift claimed-shift" : "shift",
       );
+      const status = element("span", shift.claimed ? "claimed" : "open");
+      if (shift.claimed) {
+        const check = element("span", "", "✓");
+        check.setAttribute("aria-hidden", "true");
+        status.append(check, "Claimed");
+      } else {
+        status.textContent = "Open";
+      }
       card.append(
-        shift.claimed
-          ? element("span", "claimed", "Claimed")
-          : element("span", "open", "Open"),
+        status,
         element(
           "p",
           "shift-time",
@@ -134,6 +140,10 @@ function renderCalendar(month, shifts, claimedShifts = []) {
         ),
         element("p", "requester", shift.requester),
       );
+      if (shift.claimed && shift.claimedBy) {
+        const names = shift.claimedBy.join(", ") || "Unavailable";
+        card.append(element("p", "claimed-by", `Claimed by · ${names}`));
+      }
       if (shift.reason) {
         const reason = shift.reason[0].toUpperCase() + shift.reason.slice(1);
         card.append(element("p", "reason", `Coverage reason · ${reason}`));

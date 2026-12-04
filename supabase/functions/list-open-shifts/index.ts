@@ -14,6 +14,12 @@ const CORS = {
   "Cache-Control": "no-store",
 };
 
+type StoredClaim = {
+  employee_id: string;
+  first_name: string;
+  last_initial: string;
+};
+
 type Segment = {
   shift_id: string;
   first_name: string;
@@ -24,6 +30,7 @@ type Segment = {
   coverage_reason: string;
   status: string;
   created_at: string;
+  claims?: StoredClaim[];
 };
 
 type CalendarShift = {
@@ -33,6 +40,7 @@ type CalendarShift = {
   end: string;
   requester: string;
   reason: string;
+  claimedBy?: string[];
 };
 
 type Issue = {
@@ -41,6 +49,20 @@ type Issue = {
   shift_id: string | null;
   last_seen_at: string;
 };
+
+function claimNames(claims: StoredClaim[]): string[] {
+  const names = new Map<string, string>();
+  for (const claim of claims) {
+    const firstName = claim.first_name.trim();
+    const initial = claim.last_initial.trim();
+    if (
+      !names.has(claim.employee_id) && firstName && /^\p{L}$/u.test(initial)
+    ) {
+      names.set(claim.employee_id, `${firstName} ${initial}.`);
+    }
+  }
+  return Array.from(names.values());
+}
 
 function json(status: number, payload: object): Response {
   return Response.json(payload, { status, headers: CORS });
@@ -153,6 +175,9 @@ Deno.serve(async (request) => {
         end: row.end_time,
         requester: `${row.first_name.trim()} ${row.last_initial.trim()}.`,
         reason: row.coverage_reason,
+        ...(status === "claimed"
+          ? { claimedBy: claimNames(row.claims ?? []) }
+          : {}),
       });
     }
   }
@@ -183,12 +208,16 @@ Deno.serve(async (request) => {
       let after: string | undefined;
       while (true) {
         let query = db.from("shift_requests").select(
-          "shift_id, first_name, last_initial, shift_date, start_time, end_time, coverage_reason, status, created_at",
-        ).eq("status", "claimed").gte("shift_date", from).lt(
+          "shift_id, first_name, last_initial, shift_date, start_time, end_time, coverage_reason, status, created_at, claims:shift_claim_attempts!shift_claim_attempts_shift_id_fkey(employee_id, first_name, last_initial)",
+        ).eq("status", "claimed").eq("claims.result", "claimed").gte(
+          "shift_date",
+          from,
+        ).lt(
           "shift_date",
           until,
         )
-          .order("shift_id").limit(PAGE_SIZE);
+          .order("shift_id").order("start_time", { referencedTable: "claims" })
+          .limit(PAGE_SIZE);
         if (after) query = query.gt("shift_id", after);
         const { data, error } = await query.abortSignal(signal);
         if (error) return { error, flags };
