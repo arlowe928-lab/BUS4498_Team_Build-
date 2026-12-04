@@ -21,6 +21,7 @@ const ui = Object.fromEntries(
     "claim-dialog",
     "claim-form",
     "claim-window",
+    "claim-details",
     "claim-times",
     "claim-feedback",
     "claim-notice",
@@ -86,6 +87,40 @@ function formatTime(time) {
   return shiftTime.format(new Date("2000-01-01T" + clock + "Z"));
 }
 
+// Short range for compact cards: "8–10 AM", "10 AM–12 PM", "6:30–8 AM".
+function shortTimeRange(start, end) {
+  const parts = (time) => {
+    const [hour, minute] = time.split(":").map(Number);
+    return {
+      clock: `${hour % 12 || 12}${minute ? ":" + String(minute).padStart(2, "0") : ""}`,
+      period: hour < 12 ? "AM" : "PM",
+    };
+  };
+  const a = parts(start);
+  const b = parts(end);
+  return a.period === b.period
+    ? `${a.clock}–${b.clock} ${b.period}`
+    : `${a.clock} ${a.period}–${b.clock} ${b.period}`;
+}
+
+// The open hours left after a partial claim, as card text. Taking hours
+// from the middle leaves two pieces: "10–10:30 AM, 11:30 AM–12 PM".
+function remainingHours(shift, claimStart, claimEnd) {
+  const start = shift.start.slice(0, 5);
+  const end = shift.end.slice(0, 5);
+  const from = claimStart.slice(0, 5);
+  const to = claimEnd.slice(0, 5);
+  const pieces = [];
+  if (from > start) pieces.push([start, from]);
+  if (to < end) pieces.push([to, end]);
+  if (!pieces.length) return undefined;
+  return {
+    full: pieces.map(([a, b]) => `${formatTime(a)}–${formatTime(b)}`)
+      .join(", "),
+    short: pieces.map(([a, b]) => shortTimeRange(a, b)).join(", "),
+  };
+}
+
 function renderCalendar(month, shifts, claimedShifts = []) {
   calendarData = { month, shifts, claimedShifts };
   const visible = ui["show-claimed"].checked
@@ -119,6 +154,8 @@ function renderCalendar(month, shifts, claimedShifts = []) {
       ),
     );
     cell.append(heading);
+    // Busy days get compact cards so the calendar stays short.
+    if (entries.length > 1) cell.classList.add("busy-day");
     for (const shift of entries) {
       const card = element(
         "article",
@@ -140,6 +177,7 @@ function renderCalendar(month, shifts, claimedShifts = []) {
           "shift-time",
           `${formatTime(shift.start)}–${formatTime(shift.end)}`,
         ),
+        element("p", "shift-time-short", shortTimeRange(shift.start, shift.end)),
         element("p", "requester", shift.requester),
       );
       if (shift.claimed && shift.claimedBy) {
@@ -149,6 +187,7 @@ function renderCalendar(month, shifts, claimedShifts = []) {
       if (shift.reason) {
         const reason = shift.reason[0].toUpperCase() + shift.reason.slice(1);
         card.append(element("p", "reason", `Coverage reason · ${reason}`));
+        card.title = `Coverage reason: ${reason}`;
       }
       if (!shift.claimed) {
         const claim = element("button", "claim", "Claim");
@@ -332,6 +371,19 @@ function openClaim(shift) {
   selectedShift = shift;
   claimAttempt = undefined;
   const label = dayName.format(new Date(shift.date + "T00:00:00Z"));
+  const details = [["Requested by", shift.requester]];
+  if (shift.reason) {
+    details.push([
+      "Reason",
+      shift.reason[0].toUpperCase() + shift.reason.slice(1),
+    ]);
+  }
+  ui["claim-details"].replaceChildren(
+    ...details.flatMap(([term, value]) => [
+      element("dt", "", term),
+      element("dd", "", value),
+    ]),
+  );
   ui["claim-window"].textContent = label + " · " + formatTime(shift.start) +
     "–" + formatTime(shift.end) + " Pacific time";
   const start = shift.start.slice(0, 5);
@@ -391,19 +443,31 @@ claimForm.addEventListener("submit", async (event) => {
   ) {
     ui["claim-dialog"].close();
     ui["claim-notice"].textContent = claimMessage(status);
-    const coversWholeShift = status === "claimed" &&
+    const claimed = status === "claimed";
+    const coversWholeShift = claimed &&
       input.start.slice(0, 5) === selectedShift.start.slice(0, 5) &&
       input.end.slice(0, 5) === selectedShift.end.slice(0, 5);
-    const card = coversWholeShift
+    const card = claimed
       ? [...ui.calendar.querySelectorAll("[data-shift-id]")]
         .find((node) => node.dataset.shiftId === String(selectedShift.id))
       : undefined;
-    if (card && window.abductShift) {
+    // Whole shift: the UFO beams it up. Part of it: the space dog bites off
+    // the hours that were taken.
+    const animation = !card
+      ? undefined
+      : coversWholeShift
+      ? window.abductShift?.(card)
+      : window.spaceDogBite?.(card, {
+        range: shortTimeRange(input.start, input.end),
+        name: `${input.first_name} ${input.last_initial.toUpperCase()}.`,
+        remaining: remainingHours(selectedShift, input.start, input.end),
+      });
+    if (animation) {
       request?.abort();
       request = undefined;
       abducting = true;
       try {
-        await window.abductShift(card);
+        await animation;
       } finally {
         abducting = false;
       }

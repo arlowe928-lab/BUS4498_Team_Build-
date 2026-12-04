@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>ShiftSpace</title>
-  <link rel="stylesheet" href="./styles.css?v=ufo-abduction">
+  <link rel="stylesheet" href="./styles.css?v=space-dog-2">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
-  <script defer src="./abduction.js?v=ufo-abduction"></script>
-  <script defer src="./app.js?v=ufo-abduction"></script>
+  <script defer src="./abduction.js?v=space-dog-2"></script>
+  <script defer src="./space-dog.js?v=space-dog-2"></script>
+  <script defer src="./app.js?v=space-dog-2"></script>
 </head>
 <body>
   <div class="ufo-background" aria-hidden="true">
@@ -65,6 +66,7 @@
     <form id="claim-form">
       <h2 id="claim-title">Claim a shift</h2>
       <p id="claim-window"></p>
+      <dl id="claim-details" class="claim-details"></dl>
       <label>First name <input name="first" autocomplete="given-name" maxlength="80" required></label>
       <label>Last initial <input name="initial" maxlength="2" required></label>
       <label>Coverage

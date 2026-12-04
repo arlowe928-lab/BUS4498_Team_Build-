@@ -519,3 +519,146 @@ dialog::backdrop { background: #05070bcf; }
   15% { opacity: 1; }
   100% { bottom: 100%; width: 30%; opacity: 0; }
 }
+
+/* Busy days (2+ shifts): compact cards so the calendar stays short. */
+.busy-day .shift {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "time action" "name action" "extra extra";
+  align-items: center;
+  column-gap: .4rem;
+  margin-top: .35rem;
+  padding: .3rem .45rem;
+}
+.busy-day .shift > .open { display: none; }
+.busy-day .shift > .claimed { grid-area: action; font-size: 0; }
+.busy-day .shift > .claimed { gap: 0; padding: .05rem .3rem; }
+.busy-day .shift > .claimed > span { font-size: .75rem; }
+.shift-time-short { display: none; }
+.busy-day .shift-time { display: none; }
+.busy-day .shift-time-short { display: block; grid-area: time; font-size: .74rem; font-weight: 600; line-height: 1.3; white-space: nowrap; }
+.busy-day .requester { grid-area: name; font-size: .7rem; line-height: 1.3; color: var(--muted); }
+.busy-day .reason { display: none; }
+.busy-day .claimed-by { grid-area: extra; margin-top: .1rem; font-size: .66rem; }
+.busy-day .claim {
+  grid-area: action;
+  margin-top: 0;
+  padding: .18rem .45rem;
+  font-size: .66rem;
+}
+.busy-day .shift { border-left: 2px solid var(--aqua); }
+.busy-day .claimed-shift { border-left-color: var(--line); }
+@media (max-width: 52rem) {
+  .busy-day .shift-time-short, .busy-day .requester { font-size: .85rem; }
+  .busy-day .claim { font-size: .8rem; padding: .3rem .6rem; }
+}
+
+/* Who asked for coverage and why, shown in the claim popup. */
+.claim-details {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: .3rem .9rem;
+  margin: 0;
+  padding: .65rem .8rem;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--aqua);
+  border-radius: .35rem;
+  background: #131b24;
+  font-size: .9rem;
+}
+.claim-details:empty { display: none; }
+.claim-details dt { color: var(--muted); }
+.claim-details dd { margin: 0; font-weight: 600; }
+
+/* ---------- Space dog (partial claim) ---------- */
+.dog-layer { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+.dog { position: fixed; z-index: 2; will-change: transform; }
+.dog-flip { position: absolute; inset: 0; transition: transform .18s ease; }
+.dog-flip.facing-left { transform: scaleX(-1); }
+.dog-art { position: absolute; left: 0; top: 0; width: 120px; height: 96px; transform-origin: 0 0; }
+.dog-bob { position: absolute; inset: 0; }
+.dog-bob > span, .dog-head > span { position: absolute; display: block; }
+.walking .dog-bob { animation: dog-bob .32s ease-in-out infinite; }
+
+/* Suit, pack and flame */
+.dog-pack { left: 13px; top: 30px; width: 17px; height: 29px; border-radius: 5px; background: linear-gradient(90deg, #6f8494, #a9bccb); border: 1px solid #5a6d7b; }
+.dog-flame {
+  left: 15px; top: 56px; width: 12px; height: 18px;
+  border-radius: 50% 50% 50% 50% / 30% 30% 70% 70%;
+  background: radial-gradient(ellipse at 50% 20%, #fff7d6, #ffcf6b 40%, #ff8a4a 70%, transparent 72%);
+  transform-origin: 50% 0;
+  animation: dog-flame .12s ease-in-out infinite alternate;
+}
+.dog-body { left: 22px; top: 36px; width: 62px; height: 33px; border-radius: 20px 24px 17px 17px; background: linear-gradient(#f4f8fb, #cbd8e2); border: 1px solid #93a8b8; }
+.dog-stripe { left: 40px; top: 37px; width: 7px; height: 31px; background: #9bcfc7; opacity: .85; }
+.dog-collar { left: 73px; top: 36px; width: 12px; height: 13px; border-radius: 4px; background: #ff8f8f; box-shadow: inset 0 -3px 0 #d96666; }
+.dog-collar::after { content: ""; position: absolute; left: 3px; top: 9px; width: 7px; height: 7px; border-radius: 50%; background: #ffd66b; box-shadow: 0 0 4px #ffd66b; }
+.dog-tail {
+  left: 6px; top: 33px; width: 22px; height: 7px;
+  border-radius: 6px 2px 2px 6px; background: #d9a86c;
+  transform-origin: 100% 50%; transform: rotate(-35deg);
+}
+.walking .dog-tail, .happy .dog-tail, .proud .dog-tail { animation: dog-wag .18s ease-in-out infinite alternate; }
+
+/* Legs */
+.dog-leg { top: 60px; width: 9px; height: 22px; border-radius: 4px 4px 5px 5px; background: linear-gradient(#e4ecf2 65%, #9bcfc7 66%); border: 1px solid #93a8b8; transform-origin: 50% 0; }
+.dog-leg-back-far { left: 30px; filter: brightness(.82); }
+.dog-leg-front-far { left: 70px; filter: brightness(.82); }
+.dog-leg-back { left: 38px; }
+.dog-leg-front { left: 62px; }
+.walking .dog-leg-back, .walking .dog-leg-front-far { animation: dog-step .32s ease-in-out infinite alternate; }
+.walking .dog-leg-front, .walking .dog-leg-back-far { animation: dog-step .32s ease-in-out infinite alternate-reverse; }
+
+/* Head */
+.dog-head { position: absolute; left: 68px; top: 4px; width: 52px; height: 46px; transform-origin: 20% 80%; transition: transform .2s ease; }
+.dog-helmet {
+  left: -6px; top: -6px; width: 50px; height: 50px; border-radius: 50%;
+  border: 2px solid #cfeef3aa;
+  background: radial-gradient(circle at 32% 28%, #ffffff55 0 10%, transparent 26%), #9bcfc714;
+  box-shadow: 0 0 10px #9bcfc755, inset 0 0 8px #ffffff22;
+}
+.dog-skull { left: 4px; top: 6px; width: 36px; height: 32px; border-radius: 50% 55% 45% 45%; background: radial-gradient(circle at 60% 35%, #e7b879, #d29a5a); }
+.dog-ear { left: 6px; top: 6px; width: 13px; height: 24px; border-radius: 40% 60% 60% 60%; background: #a8743f; transform-origin: 50% 10%; transform: rotate(14deg); }
+.walking .dog-ear { animation: dog-ear .32s ease-in-out infinite alternate; }
+.dog-eye { left: 27px; top: 14px; width: 6px; height: 7px; border-radius: 50%; background: #1c1a1a; box-shadow: inset -1px -1px 0 #ffffff00, 1px -1px 0 0 #ffffffaa inset; animation: dog-blink 3.4s infinite; }
+.dog-snout { left: 31px; top: 20px; width: 19px; height: 12px; border-radius: 40% 60% 45% 40%; background: #eac593; }
+.dog-nose { left: 45px; top: 19px; width: 7px; height: 6px; border-radius: 50%; background: #241c1c; }
+.dog-jaw { left: 32px; top: 30px; width: 16px; height: 6px; border-radius: 0 0 6px 6px; background: #c98f56; transform-origin: 0 0; transition: transform .12s ease; }
+.dog-tongue { left: 37px; top: 32px; width: 6px; height: 8px; border-radius: 0 0 4px 4px; background: #ff8fa3; opacity: 0; transition: opacity .2s; }
+.sniffing .dog-head { animation: dog-sniff .16s ease-in-out infinite alternate; }
+.biting .dog-jaw { transform: rotate(32deg); }
+.holding .dog-jaw { transform: rotate(10deg); }
+.proud .dog-head { transform: rotate(-8deg); }
+.happy .dog-tongue, .proud .dog-tongue { opacity: 1; }
+
+/* Bitten card, crumbs, ticket */
+.shift.bitten { -webkit-mask-composite: source-in; mask-composite: intersect; }
+.dog-crumb { position: fixed; z-index: 3; border-radius: 2px; background: #2a3946; border: 1px solid #4a6070; }
+.dog-sparkle { position: fixed; z-index: 4; width: 5px; height: 5px; border-radius: 50%; background: #ffe9a0; box-shadow: 0 0 6px #ffcf6b, 0 0 12px #ffe9a0; }
+.dog-ticket {
+  position: fixed; z-index: 3;
+  display: grid; gap: .1rem;
+  padding: .5rem .7rem;
+  border: 1px solid #ffd66b;
+  border-radius: .45rem;
+  background:
+    radial-gradient(circle at 0 50%, transparent 6px, #1d2a33 7px) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 50%, transparent 6px, #1d2a33 7px) right / 51% 100% no-repeat;
+  color: var(--text);
+  text-align: center;
+  box-shadow: 0 6px 18px #000a;
+  transform-origin: 50% 50%;
+  transition: box-shadow .3s ease;
+}
+.dog-ticket.shown { box-shadow: 0 6px 18px #000a, 0 0 22px #ffd66b88, 0 0 50px #ffd66b33; }
+.dog-ticket-label { font-size: .62rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #ffd66b; }
+.dog-ticket-range { font-size: 1.05rem; line-height: 1.2; }
+.dog-ticket-name { font-size: .72rem; color: var(--muted); }
+
+@keyframes dog-bob { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+@keyframes dog-step { from { transform: rotate(-28deg); } to { transform: rotate(28deg); } }
+@keyframes dog-wag { from { transform: rotate(-55deg); } to { transform: rotate(-10deg); } }
+@keyframes dog-ear { from { transform: rotate(4deg); } to { transform: rotate(26deg); } }
+@keyframes dog-flame { from { transform: scaleY(.8); opacity: .8; } to { transform: scaleY(1.15); opacity: 1; } }
+@keyframes dog-sniff { from { transform: rotate(0deg) translateX(0); } to { transform: rotate(6deg) translateX(2px); } }
+@keyframes dog-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
