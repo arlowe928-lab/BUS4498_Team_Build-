@@ -62,7 +62,8 @@ export async function sendGroupMeReply(
 
     const delay = getRetryDelay(response.headers.get("retry-after"), now());
     void response.body?.cancel().catch(() => {});
-    if (response.status === 201) {
+    // GroupMe answers a bot post with 202 Accepted. Count any 2xx as sent.
+    if (response.ok) {
       return { reply_status: "sent", failure_reason: null };
     }
     console.warn("GroupMe bot post returned HTTP", response.status);
