@@ -59,6 +59,7 @@ Deno.serve(async (request) => {
         "own_shift",
         "schedule_conflict",
         "unavailable",
+        "already_started",
       ],
     }, { headers });
   }

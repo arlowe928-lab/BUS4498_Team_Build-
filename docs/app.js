@@ -75,6 +75,42 @@ function element(tag, className, value) {
   return node;
 }
 
+const pacificClock = new Intl.DateTimeFormat("en-CA", {
+  timeZone,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+// The current Pacific date ("2026-12-04") and time ("09:41").
+function pacificNow() {
+  const parts = Object.fromEntries(
+    pacificClock.formatToParts(new Date()).map(({ type, value }) => [type, value]),
+  );
+  return {
+    date: `${parts.year}-${parts.month}-${parts.day}`,
+    time: `${parts.hour}:${parts.minute}`,
+  };
+}
+
+// The earliest time a shift can still be claimed from: its start, or the
+// next 5-minute mark once it's under way. Undefined once it's over.
+function claimableStart(shift, now = pacificNow()) {
+  const start = shift.start.slice(0, 5);
+  const end = shift.end.slice(0, 5);
+  if (shift.date > now.date) return start;
+  if (shift.date < now.date) return undefined;
+  if (start > now.time) return start;
+  const [hour, minute] = now.time.split(":").map(Number);
+  const next = Math.floor((hour * 60 + minute) / 5) * 5 + 5;
+  const from = String(Math.floor(next / 60)).padStart(2, "0") + ":" +
+    String(next % 60).padStart(2, "0");
+  return from < end ? from : undefined;
+}
+
 function currentMonth() {
   const parts = pacificMonth.formatToParts(new Date());
   const year = parts.find((part) => part.type === "year").value;
@@ -123,9 +159,14 @@ function remainingHours(shift, claimStart, claimEnd) {
 
 function renderCalendar(month, shifts, claimedShifts = []) {
   calendarData = { month, shifts, claimedShifts };
+  const now = pacificNow();
+  const open = shifts.map((shift) => ({
+    ...shift,
+    claimFrom: claimableStart(shift, now),
+  }));
   const visible = ui["show-claimed"].checked
-    ? shifts.concat(claimedShifts.map((shift) => ({ ...shift, claimed: true })))
-    : shifts;
+    ? open.concat(claimedShifts.map((shift) => ({ ...shift, claimed: true })))
+    : open;
   const snapshot = JSON.stringify([month, visible]);
   if (renderedMonth === month && calendarSnapshot === snapshot) return;
   renderedMonth = month;
@@ -189,9 +230,18 @@ function renderCalendar(month, shifts, claimedShifts = []) {
         card.append(element("p", "reason", `Coverage reason · ${reason}`));
         card.title = `Coverage reason: ${reason}`;
       }
-      if (!shift.claimed) {
+      const ended = !shift.claimed && shift.claimFrom === undefined;
+      if (ended) {
+        card.classList.add("ended-shift");
+        status.className = "ended";
+        status.textContent = "Ended";
+      }
+      if (!shift.claimed && !ended) {
         const claim = element("button", "claim", "Claim");
         claim.type = "button";
+        if (shift.claimFrom !== shift.start.slice(0, 5)) {
+          claim.title = `Already started. Open from ${formatTime(shift.claimFrom)}`;
+        }
         claim.disabled = !shift.id;
         claim.addEventListener("click", () => openClaim(shift));
         card.append(claim);
@@ -313,6 +363,8 @@ const claimMessages = {
   own_shift: "You can’t claim a shift you requested.",
   schedule_conflict:
     "These hours overlap a shift you are already scheduled to work or have claimed.",
+  already_started:
+    "That shift time has already started, so it can't be claimed. The calendar is updated.",
   unavailable:
     "Those hours are no longer available. Choose from the updated calendar.",
   invalid_input: "Check the name and hours you entered.",
@@ -370,8 +422,14 @@ function setClaimTimes() {
 }
 
 function openClaim(shift) {
+  const from = claimableStart(shift);
+  if (from === undefined) {
+    ui["claim-notice"].textContent = claimMessage("already_started");
+    restartRefresh();
+    return;
+  }
   claimForm.reset();
-  selectedShift = shift;
+  selectedShift = { ...shift, claimFrom: from };
   claimAttempt = undefined;
   const label = dayName.format(new Date(shift.date + "T00:00:00Z"));
   const details = [["Requested by", shift.requester]];
@@ -387,9 +445,11 @@ function openClaim(shift) {
       element("dd", "", value),
     ]),
   );
+  const underway = from !== shift.start.slice(0, 5);
   ui["claim-window"].textContent = label + " · " + formatTime(shift.start) +
-    "–" + formatTime(shift.end) + " Pacific time";
-  const start = shift.start.slice(0, 5);
+    "–" + formatTime(shift.end) + " Pacific time" +
+    (underway ? ` · Already started, open from ${formatTime(from)}` : "");
+  const start = from;
   const end = shift.end.slice(0, 5);
   for (const field of [fields.start, fields.end]) {
     field.min = start;
@@ -415,7 +475,7 @@ claimForm.addEventListener("submit", async (event) => {
     shift_id: selectedShift.id,
     first_name: fields.first.value.trim(),
     last_initial: fields.initial.value.trim(),
-    start: full ? selectedShift.start : fields.start.value,
+    start: full ? selectedShift.claimFrom : fields.start.value,
     end: full ? selectedShift.end : fields.end.value,
   };
   if (
@@ -440,9 +500,13 @@ claimForm.addEventListener("submit", async (event) => {
   if (currentSession !== sessionVersion) return;
 
   if (
-    ["claimed", "roster_missing", "schedule_missing", "unavailable"].includes(
-      status,
-    )
+    [
+      "claimed",
+      "roster_missing",
+      "schedule_missing",
+      "unavailable",
+      "already_started",
+    ].includes(status)
   ) {
     ui["claim-dialog"].close();
     ui["claim-notice"].textContent = claimMessage(status);

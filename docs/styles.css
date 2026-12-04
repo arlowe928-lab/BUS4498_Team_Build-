@@ -662,3 +662,8 @@ dialog::backdrop { background: #05070bcf; }
 @keyframes dog-flame { from { transform: scaleY(.8); opacity: .8; } to { transform: scaleY(1.15); opacity: 1; } }
 @keyframes dog-sniff { from { transform: rotate(0deg) translateX(0); } to { transform: rotate(6deg) translateX(2px); } }
 @keyframes dog-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+
+/* Unclaimed shifts whose time has passed: shown, but no longer claimable. */
+.ended { font-size: .68rem; font-weight: 700; color: var(--muted); }
+.ended-shift { opacity: .55; border-style: dashed; }
+.busy-day .shift > .ended { grid-area: action; }
