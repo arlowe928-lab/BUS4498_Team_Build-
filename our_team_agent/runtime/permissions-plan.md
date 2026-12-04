@@ -10,7 +10,7 @@ Written in plain words with the BUS 4498 Agent Builder Kit. Our AI assistant bui
 
 | # | Action |
 |---|---|
-| 1 | Read “ShiftSpace:” coverage requests from employee messages in the designated GroupMe group and pull out the shift details. |
+| 1 | Read coverage requests that mention “shift space” from employee messages in the designated GroupMe group and pull out the shift details. |
 | 2 | Check the format and post a format reply in the designated GroupMe group when something is missing or wrong, or when a new message repeats an already-listed request. |
 | 3 | Save valid requests to the database, confirm each new save once in the designated GroupMe group, and show the requests on the dashboard. |
 | 4 | Mark a shift claimed when the employee passes every eligibility rule, post the claim confirmation in the designated GroupMe group, and email the requester and claimant at their verified ShiftSpace addresses. |

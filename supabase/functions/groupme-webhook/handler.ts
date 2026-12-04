@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { mentionsShiftSpace } from "../_shared/trigger.ts";
 
 type Receipt = {
   group_id: string;
@@ -123,7 +124,7 @@ export function createHandler(options: Options) {
     if (
       event.group_id !== groupId || event.sender_type !== "user" ||
       event.system !== false || typeof event.text !== "string" ||
-      !event.text.startsWith("ShiftSpace:")
+      !mentionsShiftSpace(event.text)
     ) {
       return reply(200, { ok: true, status: "ignored" });
     }

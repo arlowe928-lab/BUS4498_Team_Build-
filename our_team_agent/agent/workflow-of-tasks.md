@@ -14,7 +14,7 @@ Claimed hours leave the list of open hours on the dashboard. ShiftBot posts a co
 
 ## 4. General Workflow
 
-The GroupMe bot sends new group messages to a Supabase callback. It starts the workflow for a new employee message from the designated group that begins with `ShiftSpace:`.
+The GroupMe bot sends new group messages to a Supabase callback. It starts the workflow for a new employee message from the designated group that mentions "shift space" anywhere, in any capitalization and with or without a space (for example `ShiftSpace:` or `yo shift space`).
 
 T1 · Sort Shift Coverage Information: The AI model reads the message and pulls the employee's first name and last initial, shift date, shift time, and reason for coverage (school, personal, family, or other). It converts the date to YYYY-MM-DD.
 
@@ -40,7 +40,7 @@ T4 routes to T5 · Claim a Shift. An employee signs in to the dashboard and clic
 
 ```mermaid
 flowchart TD
-    START(["Employee posts 'ShiftSpace:' request in GroupMe"])
+    START(["Employee posts a request mentioning 'shift space' in GroupMe"])
     T1["T1: Sort Shift Coverage Information"]
     T2["T2: Check Message Format"]
     D1{"Message Correctly Formatted?"}
