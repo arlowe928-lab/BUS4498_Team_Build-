@@ -27,6 +27,13 @@ const ui = Object.fromEntries(
     "claim-notice",
     "claim-cancel",
     "cancel-dialog",
+    "edit-dialog",
+    "edit-form",
+    "edit-title",
+    "edit-who",
+    "edit-feedback",
+    "edit-back",
+    "edit-save",
     "cancel-form",
     "cancel-title",
     "cancel-window",
@@ -265,6 +272,10 @@ function renderCalendar(month, shifts, claimedShifts = []) {
         ? "cancel"
         : undefined;
       if (!shift.claimed && cancelMode) {
+        const actions = element("div", "shift-actions");
+        const editButton = element("button", "shift-cancel shift-edit", "Edit");
+        editButton.type = "button";
+        editButton.addEventListener("click", () => openEdit(shift, cancelMode));
         const remove = element(
           "button",
           "shift-cancel",
@@ -272,7 +283,8 @@ function renderCalendar(month, shifts, claimedShifts = []) {
         );
         remove.type = "button";
         remove.addEventListener("click", () => openCancel(shift, cancelMode));
-        card.append(remove);
+        actions.append(editButton, remove);
+        card.append(actions);
       }
       cell.append(card);
     }
@@ -492,6 +504,95 @@ function openClaim(shift) {
 
 fields.coverage.addEventListener("change", setClaimTimes);
 ui["claim-cancel"].addEventListener("click", () => ui["claim-dialog"].close());
+
+// ---------- Edit a shift ----------
+let editTarget;
+const editForm = ui["edit-form"];
+const editMessages = {
+  updated: "Saved. ShiftBot will tell the group if the date or times changed.",
+  unchanged: "Nothing changed.",
+  not_yours: "Only the person who posted this shift can edit it.",
+  has_claims: "Someone already claimed hours on this shift, so it can't be edited here. Ask the manager.",
+  already_started: "This shift already started, so it can't be edited.",
+  outside_working_hours: "Shifts must be on a weekday, between 6:30 AM and 7:30 PM.",
+  in_the_past: "Pick a date and start time that haven't passed yet.",
+  time_order: "The end time must be after the start time.",
+  duplicate: "You already have an open request starting at that date and time.",
+  unavailable: "This shift was already claimed or cancelled. The calendar is updated.",
+  invalid_input: "Check the date and times.",
+};
+
+function openEdit(shift, mode) {
+  editForm.reset();
+  editTarget = shift;
+  ui["edit-title"].textContent = mode === "remove"
+    ? `Edit ${shift.requester}'s request`
+    : "Edit your coverage request";
+  ui["edit-who"].textContent = `Requested by ${shift.requester}`;
+  const fields = editForm.elements;
+  fields.date.value = shift.date;
+  fields.date.min = pacificNow().date;
+  fields.start.value = shift.start.slice(0, 5);
+  fields.end.value = shift.end.slice(0, 5);
+  fields.reason.value = shift.reason ?? "other";
+  ui["edit-feedback"].textContent = "";
+  ui["edit-dialog"].showModal();
+}
+
+ui["edit-back"].addEventListener("click", () => ui["edit-dialog"].close());
+ui["edit-dialog"].addEventListener("cancel", (event) => {
+  if (ui["edit-save"].disabled) event.preventDefault();
+});
+editForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!editTarget || ui["edit-save"].disabled) return;
+  const fields = editForm.elements;
+  const input = {
+    action: "edit",
+    shift_id: editTarget.id,
+    date: fields.date.value,
+    start: fields.start.value,
+    end: fields.end.value,
+    reason: fields.reason.value,
+  };
+  if (input.end <= input.start) {
+    ui["edit-feedback"].textContent = editMessages.time_order;
+    return;
+  }
+  ui["edit-save"].disabled = true;
+  ui["edit-back"].disabled = true;
+  ui["edit-feedback"].textContent = "Saving…";
+  const currentSession = sessionVersion;
+  const status = await sendClaim(input);
+  ui["edit-save"].disabled = false;
+  ui["edit-back"].disabled = false;
+  if (currentSession !== sessionVersion) return;
+  if (status === "updated" || status === "unavailable") {
+    ui["edit-dialog"].close();
+    ui["claim-notice"].textContent = editMessages[status];
+    const editedId = String(editTarget.id);
+    restartRefresh();
+    if (status === "updated") {
+      // Glow the card at its new spot once the calendar reloads.
+      for (let tries = 0; tries < 20; tries++) {
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        const card = [...ui.calendar.querySelectorAll("[data-shift-id]")]
+          .find((node) => node.dataset.shiftId === editedId);
+        if (card && !request) {
+          card.scrollIntoView({ behavior: "smooth", block: "center" });
+          card.animate([
+            { boxShadow: "0 0 0 2px #ffd66baa, 0 0 18px #ffd66b66" },
+            { boxShadow: "0 0 0 0 #ffd66b00" },
+          ], { duration: 1600, easing: "ease-out" });
+          break;
+        }
+      }
+    }
+  } else {
+    ui["edit-feedback"].textContent = editMessages[status] ??
+      claimMessage(status);
+  }
+});
 
 // ---------- Cancel or remove a shift ----------
 let cancelTarget;

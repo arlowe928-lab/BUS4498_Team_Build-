@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>ShiftSpace</title>
-  <link rel="stylesheet" href="./styles.css?v=cancel-shifts">
+  <link rel="stylesheet" href="./styles.css?v=edit-shifts">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
-  <script defer src="./abduction.js?v=cancel-shifts"></script>
-  <script defer src="./space-dog.js?v=cancel-shifts"></script>
-  <script defer src="./app.js?v=cancel-shifts"></script>
+  <script defer src="./abduction.js?v=edit-shifts"></script>
+  <script defer src="./space-dog.js?v=edit-shifts"></script>
+  <script defer src="./app.js?v=edit-shifts"></script>
 </head>
 <body>
   <div class="ufo-background" aria-hidden="true">
@@ -84,6 +84,31 @@
       <div class="claim-actions">
         <button id="claim-cancel" class="secondary" type="button">Cancel</button>
         <button type="submit">Confirm claim</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="edit-dialog" aria-labelledby="edit-title">
+    <form id="edit-form">
+      <h2 id="edit-title">Edit your coverage request</h2>
+      <p id="edit-who"></p>
+      <label>Date <input name="date" type="date" required></label>
+      <div class="edit-times">
+        <label>Start <input name="start" type="time" min="06:30" max="19:30" step="300" required></label>
+        <label>End <input name="end" type="time" min="06:30" max="19:30" step="300" required></label>
+      </div>
+      <label>Reason
+        <select name="reason">
+          <option value="school">School</option>
+          <option value="personal">Personal</option>
+          <option value="family">Family</option>
+          <option value="other">Other</option>
+        </select>
+      </label>
+      <p class="edit-hint">Weekdays, 6:30 AM to 7:30 PM Pacific time. ShiftBot tells the group about new dates or times.</p>
+      <p id="edit-feedback" role="status"></p>
+      <div class="claim-actions">
+        <button id="edit-back" class="secondary" type="button">Never mind</button>
+        <button id="edit-save" type="submit">Save changes</button>
       </div>
     </form>
   </dialog>

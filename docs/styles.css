@@ -671,7 +671,7 @@ dialog::backdrop { background: #05070bcf; }
 /* Cancel (your own shift) and Remove (manager): a quiet text-style button. */
 .shift-cancel {
   display: inline-block;
-  margin: .5rem 0 0 .4rem;
+  margin: .4rem 0 0;
   padding: .2rem .45rem;
   border: 1px solid transparent;
   background: transparent;
@@ -680,7 +680,7 @@ dialog::backdrop { background: #05070bcf; }
   font-weight: 600;
 }
 .shift-cancel:hover, .shift-cancel:focus-visible { color: #ffb3b3; border-color: #5a3a3e; }
-.busy-day .shift-cancel { grid-area: extra; justify-self: start; margin: .15rem 0 0; padding: .1rem .3rem; font-size: .66rem; }
+.busy-day .shift-cancel { padding: .1rem .3rem; font-size: .66rem; }
 .ended-shift .shift-cancel { opacity: 1; }
 button.danger { background: #d9787f; border-color: #d9787f; color: #1a0d10; }
 .cancel-explain { color: var(--muted); font-size: .9rem; }
@@ -690,3 +690,17 @@ button.danger { background: #d9787f; border-color: #d9787f; color: #1a0d10; }
 #cancel-feedback:empty { display: none; }
 #cancel-feedback { color: #ffb3b3; font-size: .9rem; }
 #cancel-optional { color: var(--muted); }
+
+/* Edit popup */
+#edit-form { display: grid; gap: .8rem; }
+#edit-form label { display: grid; gap: .28rem; font-size: .9rem; }
+#edit-form input, #edit-form select { padding: .55rem .65rem; border: 1px solid var(--line); background: var(--space); color: var(--text); font: inherit; border-radius: .35rem; }
+.edit-times { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+.edit-hint { color: var(--muted); font-size: .82rem; margin: 0; }
+#edit-who { color: var(--muted); margin: 0; }
+#edit-feedback:empty { display: none; }
+#edit-feedback { color: #ffb3b3; font-size: .9rem; }
+.shift-edit:hover, .shift-edit:focus-visible { color: var(--aqua); border-color: #3d5258; }
+.shift-actions { display: flex; gap: .2rem; flex-wrap: wrap; }
+.busy-day .shift-actions { grid-area: extra; }
+.busy-day .shift-actions .shift-cancel { margin: .1rem 0 0; }

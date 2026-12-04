@@ -19,6 +19,7 @@ const successful = new Set([
   "reminder_updated",
   "rejected",
   "cancelled",
+  "updated",
 ]);
 const reviewerRoles = new Set(["manager", "supervisor"]);
 
@@ -65,6 +66,12 @@ Deno.serve(async (request) => {
         "not_yours",
         "has_claims",
         "reason_required",
+        "updated",
+        "unchanged",
+        "duplicate",
+        "outside_working_hours",
+        "in_the_past",
+        "time_order",
       ],
     }, { headers });
   }
@@ -90,6 +97,7 @@ Deno.serve(async (request) => {
   const review = input.action === "review" || reject;
   const reminder = input.action === "reminder";
   const cancel = input.action === "cancel";
+  const edit = input.action === "edit";
   const authDeadline = AbortSignal.timeout(3_000);
   const auth = createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -114,6 +122,56 @@ Deno.serve(async (request) => {
   const db = createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  if (edit) {
+    // The person who posted an unclaimed shift, or a manager, changes its
+    // date, times, or reason. The database applies the same rules as a new
+    // request and decides who may.
+    const shift = typeof input.shift_id === "string" ? input.shift_id : "";
+    const date = typeof input.date === "string" ? input.date : "";
+    const start = typeof input.start === "string" ? input.start : "";
+    const end = typeof input.end === "string" ? input.end : "";
+    const reason = typeof input.reason === "string" ? input.reason : "";
+    const hhmm = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+    if (
+      !uuid.test(shift) || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      !hhmm.test(start) || !hhmm.test(end) ||
+      !["school", "personal", "family", "other"].includes(reason)
+    ) return reply(400, "invalid_input");
+    const { data, error } = await db.rpc("edit_shift", {
+      p_actor: user.id,
+      p_shift: shift,
+      p_date: date,
+      p_start: start,
+      p_end: end,
+      p_reason: reason,
+      p_dry_run: dryRun,
+    }).abortSignal(AbortSignal.timeout(6_000));
+    if (error) {
+      // An impossible date like 2027-02-30 is refused by the database.
+      return error.code === "22008" || error.code === "22007"
+        ? reply(400, "invalid_input")
+        : reply(503, "claim_failed");
+    }
+    const result = String(data);
+    if (result === "updated" && !dryRun) {
+      EdgeRuntime.waitUntil(
+        deliverShiftNotifications(db).catch(() => {
+          console.error("A shift update post could not be sent");
+        }),
+      );
+    }
+    return reply(
+      result === "updated"
+        ? 200
+        : result === "access_required"
+        ? 403
+        : result === "invalid_input"
+        ? 400
+        : 409,
+      result,
+    );
+  }
+
   if (cancel) {
     // The person who posted cancels their unclaimed shift, or a manager
     // removes one. The database decides who may; nothing is deleted.
