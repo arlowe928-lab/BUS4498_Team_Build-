@@ -1,0 +1,18 @@
+.back-link { color: var(--aqua); font-size: .9rem; }
+.mt-intro { margin: 2rem 0 1.5rem; max-width: 52rem; }
+.mt-intro h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); margin: 0 0 .5rem; }
+.mt-intro p, .mt-muted { color: var(--muted); }
+.mt-intro code { color: var(--text); }
+.mt-configs { margin: 0 0 1rem; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: .4rem; }
+.mt-configs label { display: flex; align-items: center; gap: .5rem; margin: .35rem 0; }
+.mt-configs small { color: var(--muted); }
+#mt-progress { color: var(--aqua); min-height: 1.5rem; }
+.mt-table { width: 100%; border-collapse: collapse; margin: 1rem 0 2rem; font-size: .9rem; }
+.mt-table th, .mt-table td { padding: .5rem .6rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.mt-table th { color: var(--muted); font-weight: 600; }
+.mt-table td.num { font-variant-numeric: tabular-nums; }
+.mt-best { color: var(--aqua); font-weight: 700; }
+.mt-pass { color: #9bd8a0; font-weight: 700; }
+.mt-fail { color: #ff9b9b; font-weight: 700; }
+.mt-why { color: var(--muted); font-size: .8rem; }
+.mt-scroll { overflow-x: auto; }

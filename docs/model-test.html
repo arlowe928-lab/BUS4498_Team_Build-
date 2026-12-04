@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>ShiftSpace · Model comparison</title>
+  <link rel="stylesheet" href="./styles.css?v=model-test">
+  <link rel="stylesheet" href="./model-test.css?v=model-test">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
+  <script defer src="./model-test.js?v=model-test"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="orbit" aria-hidden="true"></span> ShiftSpace · Model comparison</div>
+      <a class="back-link" href="./index.html">Back to dashboard</a>
+    </header>
+
+    <section class="mt-intro">
+      <h1>Which model reads requests best?</h1>
+      <p>Runs every test case in <code>test-data/model-cases.json</code> through the agent's test mode on each model you pick. Test mode uses the real AI and the real rules, but saves nothing and sends nothing. Managers and supervisors only.</p>
+    </section>
+
+    <section id="mt-sign-in" class="sign-in" hidden>
+      <h2>Sign in</h2>
+      <form id="mt-sign-in-form">
+        <label for="mt-email">Work email</label>
+        <input id="mt-email" type="email" autocomplete="username" required>
+        <label for="mt-password">Password</label>
+        <input id="mt-password" type="password" autocomplete="current-password" required>
+        <button type="submit">Sign in</button>
+      </form>
+    </section>
+
+    <section id="mt-runner" hidden>
+      <fieldset class="mt-configs">
+        <legend>Models to compare</legend>
+        <div id="mt-config-list"></div>
+      </fieldset>
+      <p id="mt-estimate" class="mt-muted"></p>
+      <button id="mt-run" type="button">Run test cases</button>
+      <p id="mt-progress" role="status" aria-live="polite"></p>
+      <div id="mt-summary"></div>
+      <div id="mt-cases"></div>
+    </section>
+    <p id="mt-notice" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>

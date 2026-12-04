@@ -1,19 +1,18 @@
 import Anthropic from "npm:@anthropic-ai/sdk@0.131.0";
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import { getServerKey, matchesServerKey } from "../_shared/server-key.ts";
-import {
-  buildInstructions,
-  extractShift,
-  InvalidModelOutput,
-  outputSchema,
-  pacificToday,
-} from "./extraction.ts";
+import { buildInstructions, extractShift, pacificToday } from "./extraction.ts";
+import { callModel } from "./model-call.ts";
 import { postRequestReply } from "./request-reply.ts";
+import { runTestMode, testModels, testStatuses } from "./test-mode.ts";
 import { mentionsShiftSpace } from "../_shared/trigger.ts";
 
 const serverKey = getServerKey();
 const url = Deno.env.get("SUPABASE_URL");
 const model = "claude-sonnet-5-5";
+// Reading one short message needs little thinking. Low effort keeps replies
+// fast and leaves the 400-token cap for the JSON.
+const effort = "low";
 const apiKey = Deno.env.get("Claude_API_Key")?.trim();
 const expectedGroup = Deno.env.get("GROUPME_GROUP_ID");
 const enabled = Deno.env.get("GROUPME_WEBHOOK_ENABLED") === "true";
@@ -28,7 +27,7 @@ const idPattern = /^[A-Za-z0-9_-]{1,128}$/;
 const headers = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, POST, OPTIONS",
-  "access-control-allow-headers": "content-type, apikey",
+  "access-control-allow-headers": "content-type, apikey, x-shiftspace-session",
   "cache-control": "no-store",
 };
 
@@ -50,9 +49,38 @@ Deno.serve(async (request) => {
     return Response.json({
       ok: true,
       ready: Boolean(database && claude && expectedGroup && enabled),
+      message: "Shift extraction. Test mode: POST with x-shiftspace-session " +
+        `(manager or supervisor) and {"dry_run": true, "text": "..."}; ` +
+        `optional "model" (${testModels.join(", ")}) and "effort".`,
+      statuses: testStatuses,
     }, { headers });
   }
   if (request.method !== "POST") return reply(405, "method_not_allowed");
+
+  // Test mode: a signed-in manager or supervisor runs a message through the
+  // real AI and rules. Nothing is saved or sent.
+  const session = request.headers.get("x-shiftspace-session");
+  if (session) {
+    if (!database || !claude) return reply(503, "unavailable");
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return reply(400, "invalid_json");
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body) ||
+      (body as Record<string, unknown>).dry_run !== true) {
+      return reply(400, "dry_run_required");
+    }
+    return runTestMode(
+      body as Record<string, unknown>,
+      session,
+      database,
+      claude,
+      { model, effort },
+      headers,
+    );
+  }
   if (!matchesServerKey(request, serverKey)) return reply(401, "unauthorized");
   if (!enabled) return reply(503, "paused");
   if (!database || !claude || !expectedGroup || !url || !serverKey) {
@@ -68,6 +96,14 @@ Deno.serve(async (request) => {
     input = value as Record<string, unknown>;
   } catch {
     return reply(400, "invalid_json");
+  }
+
+  // Choosing a model or effort is only allowed in test mode.
+  if (
+    input.dry_run !== undefined || input.model !== undefined ||
+    input.effort !== undefined
+  ) {
+    return reply(400, "invalid_message");
   }
 
   if (
@@ -114,28 +150,8 @@ Deno.serve(async (request) => {
         if (error) throw error;
         return data === true;
       },
-      readModel: async (text, signal) => {
-        const result = await claude.messages.create({
-          model,
-          max_tokens: 400,
-          system: instructions,
-          messages: [{ role: "user", content: text }],
-          output_config: {
-            // Reading one short message needs little thinking. Low effort
-            // keeps replies fast and leaves the 400-token cap for the JSON.
-            effort: "low",
-            format: { type: "json_schema", schema: outputSchema },
-          },
-        }, { signal, timeout: 10_000 });
-        if (result.stop_reason === "refusal") {
-          throw new Error("Model refused extraction");
-        }
-        const content = result.content.find((block) => block.type === "text");
-        if (result.stop_reason === "max_tokens" || !content) {
-          throw new InvalidModelOutput();
-        }
-        return content.text;
-      },
+      readModel: (text, signal) =>
+        callModel(claude, { model, effort, instructions, text, signal }),
       isTimeout: (error) =>
         error instanceof Anthropic.APIConnectionTimeoutError,
     });
