@@ -21,6 +21,7 @@ const ui = Object.fromEntries(
     "claim-dialog",
     "claim-form",
     "claim-window",
+    "claim-details",
     "claim-times",
     "claim-feedback",
     "claim-notice",
@@ -352,6 +353,19 @@ function openClaim(shift) {
   selectedShift = shift;
   claimAttempt = undefined;
   const label = dayName.format(new Date(shift.date + "T00:00:00Z"));
+  const details = [["Requested by", shift.requester]];
+  if (shift.reason) {
+    details.push([
+      "Reason",
+      shift.reason[0].toUpperCase() + shift.reason.slice(1),
+    ]);
+  }
+  ui["claim-details"].replaceChildren(
+    ...details.flatMap(([term, value]) => [
+      element("dt", "", term),
+      element("dd", "", value),
+    ]),
+  );
   ui["claim-window"].textContent = label + " · " + formatTime(shift.start) +
     "–" + formatTime(shift.end) + " Pacific time";
   const start = shift.start.slice(0, 5);

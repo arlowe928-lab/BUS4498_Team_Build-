@@ -552,3 +552,20 @@ dialog::backdrop { background: #05070bcf; }
   .busy-day .shift-time-short, .busy-day .requester { font-size: .85rem; }
   .busy-day .claim { font-size: .8rem; padding: .3rem .6rem; }
 }
+
+/* Who asked for coverage and why, shown in the claim popup. */
+.claim-details {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: .3rem .9rem;
+  margin: 0;
+  padding: .65rem .8rem;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--aqua);
+  border-radius: .35rem;
+  background: #131b24;
+  font-size: .9rem;
+}
+.claim-details:empty { display: none; }
+.claim-details dt { color: var(--muted); }
+.claim-details dd { margin: 0; font-weight: 600; }
