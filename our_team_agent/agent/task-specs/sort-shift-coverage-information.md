@@ -8,7 +8,7 @@ task_owner: "Manager"
 
 # Agent Inference Configuration
 Provider: Anthropic
-Model: Sonnet 5.5
+Model: Sonnet 5.5 (effort: low)
 Role: "Extracts structured shift coverage details from employee messages (first name, last initial, shift date, and shift time) and classifies the reason for coverage into predefined categories (school, personal, family, or other)."
 Maximum inference requests per task run: "3"
 On inference failure or exhausted limits: "Set status to unresolved, log the failure reason, and escalate the message to the Manager for manual review."

@@ -121,6 +121,9 @@ Deno.serve(async (request) => {
           system: instructions,
           messages: [{ role: "user", content: text }],
           output_config: {
+            // Reading one short message needs little thinking. Low effort
+            // keeps replies fast and leaves the 400-token cap for the JSON.
+            effort: "low",
             format: { type: "json_schema", schema: outputSchema },
           },
         }, { signal, timeout: 10_000 });
