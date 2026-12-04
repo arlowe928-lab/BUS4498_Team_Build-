@@ -18,6 +18,8 @@ type StoredClaim = {
   employee_id: string;
   first_name: string;
   last_initial: string;
+  start_time: string;
+  end_time: string;
 };
 
 type Segment = {
@@ -62,6 +64,23 @@ function claimNames(claims: StoredClaim[]): string[] {
     }
   }
   return Array.from(names.values());
+}
+
+function remainingOpenHours(
+  shift: CalendarShift,
+  coverage: CalendarShift[] | undefined,
+): CalendarShift[] {
+  if (!coverage) return [shift];
+  const open: CalendarShift[] = [];
+  let start = shift.start;
+  for (const span of coverage) {
+    if (span.end <= start) continue;
+    if (span.start >= shift.end) break;
+    if (span.start > start) open.push({ ...shift, start, end: span.start });
+    start = span.end;
+  }
+  if (start < shift.end) open.push({ ...shift, start });
+  return open;
 }
 
 function json(status: number, payload: object): Response {
@@ -208,8 +227,8 @@ Deno.serve(async (request) => {
       let after: string | undefined;
       while (true) {
         let query = db.from("shift_requests").select(
-          "shift_id, first_name, last_initial, shift_date, start_time, end_time, coverage_reason, status, created_at, claims:shift_claim_attempts!shift_claim_attempts_shift_id_fkey(employee_id, first_name, last_initial)",
-        ).eq("status", "claimed").eq("claims.result", "claimed").gte(
+          "shift_id, first_name, last_initial, shift_date, start_time, end_time, coverage_reason, status, created_at, claims:shift_claim_attempts!shift_claim_attempts_shift_id_fkey(employee_id, first_name, last_initial, start_time, end_time)",
+        ).in("status", ["open", "claimed"]).eq("claims.result", "claimed").gte(
           "shift_date",
           from,
         ).lt(
@@ -221,13 +240,30 @@ Deno.serve(async (request) => {
         if (after) query = query.gt("shift_id", after);
         const { data, error } = await query.abortSignal(signal);
         if (error) return { error, flags };
-        appendSegments(data, "claimed", claimedShifts, flags);
+        const coverage = data.flatMap<Segment>((row) =>
+          row.status === "claimed" ? [row] : row.claims.map((claim) => ({
+            ...row,
+            status: "claimed",
+            start_time: claim.start_time,
+            end_time: claim.end_time,
+            claims: [claim],
+          }))
+        );
+        appendSegments(coverage, "claimed", claimedShifts, flags);
         if (data.length < PAGE_SIZE) break;
         after = data[data.length - 1].shift_id;
       }
-      // If a claim completed during the refresh, use the newer claimed record.
-      const claimedIds = new Set(claimedShifts.map((shift) => shift.id));
-      shifts = shifts.filter((shift) => !claimedIds.has(shift.id));
+      // The coverage read is newer than the open-hours read. Trim any hours
+      // claimed while the two queries were running.
+      const coverageByShift = new Map<string, CalendarShift[]>();
+      for (const span of claimedShifts) {
+        const spans = coverageByShift.get(span.id) ?? [];
+        spans.push(span);
+        coverageByShift.set(span.id, spans);
+      }
+      shifts = shifts.flatMap((shift) =>
+        remainingOpenHours(shift, coverageByShift.get(shift.id))
+      );
     }
 
     const byTime = (a: CalendarShift, b: CalendarShift) =>
