@@ -43,6 +43,8 @@ type CalendarShift = {
   requester: string;
   reason: string;
   claimedBy?: string[];
+  canCancel?: boolean;
+  canRemove?: boolean;
 };
 
 type Issue = {
@@ -264,6 +266,28 @@ Deno.serve(async (request) => {
       shifts = shifts.flatMap((shift) =>
         remainingOpenHours(shift, coverageByShift.get(shift.id))
       );
+    }
+
+    // Which open shifts this person may cancel (their own, unclaimed) or,
+    // as a manager, remove (any unclaimed). The database rechecks on submit.
+    const options = await db.rpc("shift_cancel_options", {
+      p_actor: user!.id,
+      p_from: from,
+      p_until: until,
+    }).abortSignal(signal);
+    if (options.error) {
+      console.error("Shift cancel options could not load");
+    } else {
+      const byId = new Map(
+        (options.data as { shift_id: string; mine: boolean; has_claims: boolean }[])
+          .map((option) => [option.shift_id, option]),
+      );
+      for (const shift of shifts) {
+        const option = byId.get(shift.id);
+        if (!option || option.has_claims) continue;
+        if (option.mine) shift.canCancel = true;
+        if (role === "manager") shift.canRemove = true;
+      }
     }
 
     const byTime = (a: CalendarShift, b: CalendarShift) =>

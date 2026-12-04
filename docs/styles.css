@@ -667,3 +667,26 @@ dialog::backdrop { background: #05070bcf; }
 .ended { font-size: .68rem; font-weight: 700; color: var(--muted); }
 .ended-shift { opacity: .55; border-style: dashed; }
 .busy-day .shift > .ended { grid-area: action; }
+
+/* Cancel (your own shift) and Remove (manager): a quiet text-style button. */
+.shift-cancel {
+  display: inline-block;
+  margin: .5rem 0 0 .4rem;
+  padding: .2rem .45rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: .7rem;
+  font-weight: 600;
+}
+.shift-cancel:hover, .shift-cancel:focus-visible { color: #ffb3b3; border-color: #5a3a3e; }
+.busy-day .shift-cancel { grid-area: extra; justify-self: start; margin: .15rem 0 0; padding: .1rem .3rem; font-size: .66rem; }
+.ended-shift .shift-cancel { opacity: 1; }
+button.danger { background: #d9787f; border-color: #d9787f; color: #1a0d10; }
+.cancel-explain { color: var(--muted); font-size: .9rem; }
+#cancel-form { display: grid; gap: .8rem; }
+#cancel-form label { display: grid; gap: .28rem; font-size: .9rem; }
+#cancel-form input { padding: .55rem .65rem; border: 1px solid var(--line); background: var(--space); color: var(--text); }
+#cancel-feedback:empty { display: none; }
+#cancel-feedback { color: #ffb3b3; font-size: .9rem; }
+#cancel-optional { color: var(--muted); }

@@ -26,6 +26,15 @@ const ui = Object.fromEntries(
     "claim-feedback",
     "claim-notice",
     "claim-cancel",
+    "cancel-dialog",
+    "cancel-form",
+    "cancel-title",
+    "cancel-window",
+    "cancel-explain",
+    "cancel-optional",
+    "cancel-feedback",
+    "cancel-back",
+    "cancel-confirm",
   ]
     .map((id) => [id, document.getElementById(id)]),
 );
@@ -236,7 +245,8 @@ function renderCalendar(month, shifts, claimedShifts = []) {
         status.className = "ended";
         status.textContent = "Ended";
       }
-      if (!shift.claimed && !ended) {
+      // No Claim button on your own request: you can't cover yourself.
+      if (!shift.claimed && !ended && !shift.canCancel) {
         const claim = element("button", "claim", "Claim");
         claim.type = "button";
         if (shift.claimFrom !== shift.start.slice(0, 5)) {
@@ -245,6 +255,24 @@ function renderCalendar(month, shifts, claimedShifts = []) {
         claim.disabled = !shift.id;
         claim.addEventListener("click", () => openClaim(shift));
         card.append(claim);
+      }
+      // Your own unclaimed shift that hasn't started: Cancel. A manager:
+      // Remove any unclaimed shift, including old ones, with a reason.
+      const notStarted = shift.claimFrom === shift.start.slice(0, 5);
+      const cancelMode = shift.canRemove
+        ? "remove"
+        : shift.canCancel && notStarted
+        ? "cancel"
+        : undefined;
+      if (!shift.claimed && cancelMode) {
+        const remove = element(
+          "button",
+          "shift-cancel",
+          cancelMode === "remove" ? "Remove" : "Cancel",
+        );
+        remove.type = "button";
+        remove.addEventListener("click", () => openCancel(shift, cancelMode));
+        card.append(remove);
       }
       cell.append(card);
     }
@@ -464,6 +492,83 @@ function openClaim(shift) {
 
 fields.coverage.addEventListener("change", setClaimTimes);
 ui["claim-cancel"].addEventListener("click", () => ui["claim-dialog"].close());
+
+// ---------- Cancel or remove a shift ----------
+let cancelTarget;
+const cancelForm = ui["cancel-form"];
+
+function openCancel(shift, mode) {
+  cancelForm.reset();
+  cancelTarget = { shift, mode };
+  const label = dayName.format(new Date(shift.date + "T00:00:00Z"));
+  ui["cancel-title"].textContent = mode === "remove"
+    ? "Remove this shift?"
+    : "Cancel your coverage request?";
+  ui["cancel-window"].textContent = `${shift.requester} · ${label} · ` +
+    `${formatTime(shift.start)}–${formatTime(shift.end)} Pacific time`;
+  ui["cancel-explain"].textContent = mode === "remove"
+    ? "It comes off the calendar and ShiftBot tells the group it was removed. The record and your reason are kept."
+    : "It comes off the calendar, nobody can claim it, and ShiftBot tells the group you no longer need coverage.";
+  ui["cancel-optional"].textContent = mode === "remove" ? "(required)" : "(optional)";
+  cancelForm.elements.reason.required = mode === "remove";
+  ui["cancel-confirm"].textContent = mode === "remove" ? "Remove shift" : "Cancel shift";
+  ui["cancel-feedback"].textContent = "";
+  ui["cancel-dialog"].showModal();
+}
+
+const cancelMessages = {
+  cancelled: "The shift is off the calendar. ShiftBot will let the group know.",
+  not_yours: "Only the person who posted this shift can cancel it.",
+  has_claims: "Someone already claimed hours on this shift, so it can't be cancelled here. Ask the manager.",
+  already_started: "This shift already started, so it can't be cancelled.",
+  reason_required: "Add a reason for removing it.",
+  unavailable: "This shift was already claimed or cancelled. The calendar is updated.",
+};
+
+ui["cancel-back"].addEventListener("click", () => ui["cancel-dialog"].close());
+ui["cancel-dialog"].addEventListener("cancel", (event) => {
+  if (ui["cancel-confirm"].disabled) event.preventDefault();
+});
+cancelForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!cancelTarget || ui["cancel-confirm"].disabled) return;
+  const reason = cancelForm.elements.reason.value.trim();
+  if (cancelTarget.mode === "remove" && !reason) {
+    ui["cancel-feedback"].textContent = cancelMessages.reason_required;
+    return;
+  }
+  ui["cancel-confirm"].disabled = true;
+  ui["cancel-back"].disabled = true;
+  ui["cancel-feedback"].textContent = "Cancelling…";
+  const currentSession = sessionVersion;
+  const status = await sendClaim({
+    action: "cancel",
+    shift_id: cancelTarget.shift.id,
+    reason,
+  });
+  ui["cancel-confirm"].disabled = false;
+  ui["cancel-back"].disabled = false;
+  if (currentSession !== sessionVersion) return;
+  if (status === "cancelled" || status === "unavailable") {
+    ui["cancel-dialog"].close();
+    ui["claim-notice"].textContent = cancelMessages[status];
+    const card = [...ui.calendar.querySelectorAll("[data-shift-id]")]
+      .find((node) => node.dataset.shiftId === String(cancelTarget.shift.id));
+    if (card && status === "cancelled") {
+      await card.animate(
+        [
+          { opacity: 1, transform: "scale(1)" },
+          { opacity: 0, transform: "scale(.92)" },
+        ],
+        { duration: 300, easing: "ease-in", fill: "forwards" },
+      ).finished;
+    }
+    restartRefresh();
+  } else {
+    ui["cancel-feedback"].textContent = cancelMessages[status] ??
+      claimMessage(status);
+  }
+});
 ui["claim-dialog"].addEventListener("cancel", (event) => {
   if (claimSubmit.disabled) event.preventDefault();
 });

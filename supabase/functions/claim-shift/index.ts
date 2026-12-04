@@ -18,6 +18,7 @@ const successful = new Set([
   "schedule_missing",
   "reminder_updated",
   "rejected",
+  "cancelled",
 ]);
 const reviewerRoles = new Set(["manager", "supervisor"]);
 
@@ -60,6 +61,10 @@ Deno.serve(async (request) => {
         "schedule_conflict",
         "unavailable",
         "already_started",
+        "cancelled",
+        "not_yours",
+        "has_claims",
+        "reason_required",
       ],
     }, { headers });
   }
@@ -84,6 +89,7 @@ Deno.serve(async (request) => {
   const reject = input.action === "reject";
   const review = input.action === "review" || reject;
   const reminder = input.action === "reminder";
+  const cancel = input.action === "cancel";
   const authDeadline = AbortSignal.timeout(3_000);
   const auth = createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -108,6 +114,41 @@ Deno.serve(async (request) => {
   const db = createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  if (cancel) {
+    // The person who posted cancels their unclaimed shift, or a manager
+    // removes one. The database decides who may; nothing is deleted.
+    const shift = typeof input.shift_id === "string" ? input.shift_id : "";
+    const reason = typeof input.reason === "string" ? input.reason.trim() : "";
+    if (!uuid.test(shift) || reason.length > 300) {
+      return reply(400, "invalid_input");
+    }
+    const { data, error } = await db.rpc("cancel_shift", {
+      p_actor: user.id,
+      p_shift: shift,
+      p_reason: reason || null,
+      p_dry_run: dryRun,
+    }).abortSignal(AbortSignal.timeout(6_000));
+    if (error) return reply(503, "claim_failed");
+    const result = String(data);
+    if (result === "cancelled" && !dryRun) {
+      EdgeRuntime.waitUntil(
+        deliverShiftNotifications(db).catch(() => {
+          console.error("A shift cancellation post could not be sent");
+        }),
+      );
+    }
+    return reply(
+      result === "cancelled"
+        ? 200
+        : result === "access_required"
+        ? 403
+        : result === "invalid_input"
+        ? 400
+        : 409,
+      result,
+    );
+  }
+
   if (reminder) {
     const hours = input.hours;
     const reason = typeof input.reason === "string" ? input.reason.trim() : "";

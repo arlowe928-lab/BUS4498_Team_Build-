@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>ShiftSpace</title>
-  <link rel="stylesheet" href="./styles.css?v=ended-shifts">
+  <link rel="stylesheet" href="./styles.css?v=cancel-shifts">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
-  <script defer src="./abduction.js?v=ended-shifts"></script>
-  <script defer src="./space-dog.js?v=ended-shifts"></script>
-  <script defer src="./app.js?v=ended-shifts"></script>
+  <script defer src="./abduction.js?v=cancel-shifts"></script>
+  <script defer src="./space-dog.js?v=cancel-shifts"></script>
+  <script defer src="./app.js?v=cancel-shifts"></script>
 </head>
 <body>
   <div class="ufo-background" aria-hidden="true">
@@ -84,6 +84,21 @@
       <div class="claim-actions">
         <button id="claim-cancel" class="secondary" type="button">Cancel</button>
         <button type="submit">Confirm claim</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="cancel-dialog" aria-labelledby="cancel-title">
+    <form id="cancel-form">
+      <h2 id="cancel-title">Cancel this shift?</h2>
+      <p id="cancel-window"></p>
+      <p id="cancel-explain" class="cancel-explain"></p>
+      <label>Reason <span id="cancel-optional">(optional)</span>
+        <input name="reason" maxlength="300" autocomplete="off">
+      </label>
+      <p id="cancel-feedback" role="status"></p>
+      <div class="claim-actions">
+        <button id="cancel-back" class="secondary" type="button">Keep it</button>
+        <button id="cancel-confirm" class="danger" type="submit">Cancel shift</button>
       </div>
     </form>
   </dialog>
