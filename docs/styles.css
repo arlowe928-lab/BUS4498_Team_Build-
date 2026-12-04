@@ -519,3 +519,32 @@ dialog::backdrop { background: #05070bcf; }
   15% { opacity: 1; }
   100% { bottom: 100%; width: 30%; opacity: 0; }
 }
+
+/* Collapse busy days: show the first shifts, hide the rest behind a toggle. */
+.day-toggle {
+  display: block;
+  width: 100%;
+  margin-top: .45rem;
+  padding: .3rem .5rem;
+  border: 1px dashed #3d5258;
+  border-radius: .35rem;
+  background: transparent;
+  color: var(--aqua);
+  font-size: .73rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+}
+.day-toggle:hover { background: #9bcfc714; border-color: var(--aqua); }
+.day-toggle[aria-expanded="true"] { color: var(--muted); }
+.extra-shift:not([hidden]) { animation: extra-shift-in .25s ease-out; }
+@keyframes extra-shift-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .extra-shift:not([hidden]) { animation: none; }
+}
+@media (max-width: 52rem) {
+  .day-toggle { font-size: .9rem; padding: .45rem .5rem; }
+}

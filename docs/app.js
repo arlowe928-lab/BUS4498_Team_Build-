@@ -66,6 +66,9 @@ let calendarSnapshot;
 let calendarData;
 let sessionVersion = 0;
 let abducting = false;
+// Days the user has expanded, kept across calendar refreshes.
+const expandedDays = new Set();
+const visibleShiftsPerDay = 2;
 
 function element(tag, className, value) {
   const node = document.createElement(tag);
@@ -119,6 +122,7 @@ function renderCalendar(month, shifts, claimedShifts = []) {
       ),
     );
     cell.append(heading);
+    const extraCards = [];
     for (const shift of entries) {
       const card = element(
         "article",
@@ -157,7 +161,32 @@ function renderCalendar(month, shifts, claimedShifts = []) {
         claim.addEventListener("click", () => openClaim(shift));
         card.append(claim);
       }
+      if (cell.querySelectorAll(".shift").length >= visibleShiftsPerDay) {
+        card.classList.add("extra-shift");
+        card.hidden = !expandedDays.has(date);
+        extraCards.push(card);
+      }
       cell.append(card);
+    }
+    if (extraCards.length) {
+      const toggle = element("button", "day-toggle");
+      toggle.type = "button";
+      const label = (open) => {
+        toggle.textContent = open
+          ? "Show less"
+          : `+${extraCards.length} more shift${extraCards.length > 1 ? "s" : ""}`;
+        toggle.setAttribute("aria-expanded", String(open));
+      };
+      label(expandedDays.has(date));
+      toggle.addEventListener("click", () => {
+        const open = !expandedDays.has(date);
+        if (open) expandedDays.add(date);
+        else expandedDays.delete(date);
+        for (const card of extraCards) card.hidden = !open;
+        label(open);
+        if (!open) cell.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      });
+      cell.append(toggle);
     }
     return cell;
   });
