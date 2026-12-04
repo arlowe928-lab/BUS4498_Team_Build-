@@ -52,7 +52,7 @@ export const outputSchema = {
   additionalProperties: false,
 };
 
-const pacificDate = new Intl.DateTimeFormat("en-US", {
+const pacificWeekdayDate = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/Los_Angeles",
   weekday: "long",
   year: "numeric",
@@ -63,7 +63,7 @@ const pacificDate = new Intl.DateTimeFormat("en-US", {
 // Today's date in Pacific time, e.g. "Thursday, 2026-12-03".
 export function pacificToday(now: Date): string {
   const parts = Object.fromEntries(
-    pacificDate.formatToParts(now).map(({ type, value }) => [type, value]),
+    pacificWeekdayDate.formatToParts(now).map(({ type, value }) => [type, value]),
   );
   return `${parts.weekday}, ${parts.year}-${parts.month}-${parts.day}`;
 }
@@ -97,9 +97,6 @@ function normalizeDate(value: string | null): string | null {
   return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
 }
 
-<<<<<<< HEAD
-export function parseExtraction(output: string, now = new Date()): Outcome {
-=======
 const bareTime = /^(0?[1-9]|1[0-2])(?::([0-5]\d))?$/;
 
 // The possible minutes-after-midnight a time could mean: one value when
@@ -170,8 +167,8 @@ function fillDefaults(details: Details, senderName?: string | null): Details {
 export function parseExtraction(
   output: string,
   senderName?: string | null,
+  now = new Date(),
 ): Outcome {
->>>>>>> 029be94ec54530ce17220bcfffc2a82c8bf370a8
   let value: unknown;
   try {
     value = JSON.parse(output);
@@ -210,16 +207,12 @@ export function parseExtraction(
   if (classification === "instruction_attempt") return held(classification);
 
   details.shift_date = normalizeDate(details.shift_date);
-<<<<<<< HEAD
+  fillDefaults(details, senderName);
   const shiftDate = details.shift_date ?? "";
   const date = parseShiftDate(shiftDate);
   if (date && shiftDate < pacificDate(now)) {
     return { status: "invalid", details: null, reason: "past_shift_date" };
   }
-=======
-  fillDefaults(details, senderName);
-  const date = parseShiftDate(details.shift_date ?? "");
->>>>>>> 029be94ec54530ce17220bcfffc2a82c8bf370a8
   const start = timeInMinutes(details.start_time ?? "");
   const end = timeInMinutes(details.end_time ?? "");
   if (date && start !== null && end !== null && start < end) {
