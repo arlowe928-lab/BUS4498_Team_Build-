@@ -26,6 +26,15 @@ type Segment = {
   created_at: string;
 };
 
+type CalendarShift = {
+  id: string;
+  date: string;
+  start: string;
+  end: string;
+  requester: string;
+  reason: string;
+};
+
 type Issue = {
   issue_key: string;
   kind: "invalid_shift" | "load_failed" | "claim_issue";
@@ -106,11 +115,51 @@ Deno.serve(async (request) => {
   const now = new Date();
   const { from, until } = monthBounds(now);
   const reviewer = role === "manager" || role === "supervisor";
+  const includeClaimed =
+    new URL(request.url).searchParams.get("include_claimed") === "1";
   const clockFormat = /^([01]\d|2[0-3]):[0-5]\d:[0-5]\d(\.\d{1,6})?$/;
   const allowedReasons = ["school", "personal", "family", "other"];
 
+  function appendSegments(
+    rows: Segment[],
+    status: "open" | "claimed",
+    shifts: CalendarShift[],
+    flags: Issue[],
+  ) {
+    for (const row of rows) {
+      if (
+        !row.shift_id || !row.first_name?.trim() ||
+        Array.from(row.last_initial?.trim() ?? "").length !== 1 ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(row.shift_date) ||
+        row.shift_date < from || row.shift_date >= until ||
+        !clockFormat.test(row.start_time) ||
+        !clockFormat.test(row.end_time) ||
+        row.end_time <= row.start_time ||
+        !allowedReasons.includes(row.coverage_reason) ||
+        row.status !== status || !Number.isFinite(Date.parse(row.created_at))
+      ) {
+        flags.push({
+          issue_key: `invalid:${row.shift_id}`,
+          kind: "invalid_shift",
+          shift_id: row.shift_id ?? null,
+          last_seen_at: now.toISOString(),
+        });
+        continue;
+      }
+      shifts.push({
+        id: row.shift_id,
+        date: row.shift_date,
+        start: row.start_time,
+        end: row.end_time,
+        requester: `${row.first_name.trim()} ${row.last_initial.trim()}.`,
+        reason: row.coverage_reason,
+      });
+    }
+  }
+
   async function readDashboard(signal: AbortSignal) {
-    const shifts = [];
+    let shifts: CalendarShift[] = [];
+    const claimedShifts: CalendarShift[] = [];
     const flags: Issue[] = [];
     let after: string | null = null;
     while (true) {
@@ -125,43 +174,38 @@ Deno.serve(async (request) => {
       }).abortSignal(signal);
       if (error) return { error };
       if (!data) break;
-      for (const row of data.segments) {
-        if (
-          !row.shift_id || !row.first_name?.trim() ||
-          Array.from(row.last_initial?.trim() ?? "").length !== 1 ||
-          !/^\d{4}-\d{2}-\d{2}$/.test(row.shift_date) ||
-          row.shift_date < from || row.shift_date >= until ||
-          !clockFormat.test(row.start_time) ||
-          !clockFormat.test(row.end_time) ||
-          row.end_time <= row.start_time ||
-          !allowedReasons.includes(row.coverage_reason) ||
-          row.status !== "open" || !Number.isFinite(Date.parse(row.created_at))
-        ) {
-          flags.push({
-            issue_key: `invalid:${row.shift_id}`,
-            kind: "invalid_shift",
-            shift_id: row.shift_id ?? null,
-            last_seen_at: now.toISOString(),
-          });
-          continue;
-        }
-        shifts.push({
-          id: row.shift_id,
-          date: row.shift_date,
-          start: row.start_time,
-          end: row.end_time,
-          requester: `${row.first_name.trim()} ${row.last_initial.trim()}.`,
-          reason: row.coverage_reason,
-        });
-      }
+      appendSegments(data.segments, "open", shifts, flags);
       if (!data.next) break;
       after = data.next;
     }
 
-    shifts.sort((a, b) =>
-      a.date.localeCompare(b.date) || a.start.localeCompare(b.start)
-    );
-    if (!reviewer) return { shifts, flags, issues: [] };
+    if (includeClaimed) {
+      let after: string | undefined;
+      while (true) {
+        let query = db.from("shift_requests").select(
+          "shift_id, first_name, last_initial, shift_date, start_time, end_time, coverage_reason, status, created_at",
+        ).eq("status", "claimed").gte("shift_date", from).lt(
+          "shift_date",
+          until,
+        )
+          .order("shift_id").limit(PAGE_SIZE);
+        if (after) query = query.gt("shift_id", after);
+        const { data, error } = await query.abortSignal(signal);
+        if (error) return { error, flags };
+        appendSegments(data, "claimed", claimedShifts, flags);
+        if (data.length < PAGE_SIZE) break;
+        after = data[data.length - 1].shift_id;
+      }
+      // If a claim completed during the refresh, use the newer claimed record.
+      const claimedIds = new Set(claimedShifts.map((shift) => shift.id));
+      shifts = shifts.filter((shift) => !claimedIds.has(shift.id));
+    }
+
+    const byTime = (a: CalendarShift, b: CalendarShift) =>
+      a.date.localeCompare(b.date) || a.start.localeCompare(b.start);
+    shifts.sort(byTime);
+    claimedShifts.sort(byTime);
+    if (!reviewer) return { shifts, claimedShifts, flags, issues: [] };
     const [issues, holds, notifications, reminder, emailIssues] = await Promise
       .all([
         db.from("shift_dashboard_issues").select(
@@ -191,6 +235,7 @@ Deno.serve(async (request) => {
       reminder.error ?? emailIssues.error;
     return error ? { error, flags } : {
       shifts,
+      claimedShifts,
       flags,
       issues: issues.data ?? [],
       review: {
@@ -233,6 +278,7 @@ Deno.serve(async (request) => {
       return json(200, {
         month: from,
         shifts: result.shifts,
+        ...(includeClaimed ? { claimedShifts: result.claimedShifts } : {}),
         ...(reviewer
           ? {
             issues: Array.from(current.values()).slice(0, 20),

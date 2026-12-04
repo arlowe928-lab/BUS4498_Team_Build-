@@ -13,6 +13,7 @@ const ui = Object.fromEntries(
     "month",
     "calendar",
     "calendar-note",
+    "show-claimed",
     "review",
     "issues",
     "claim-review",
@@ -62,6 +63,7 @@ let claimAttempt;
 let reminderHours;
 let reviewSnapshot;
 let calendarSnapshot;
+let calendarData;
 let sessionVersion = 0;
 
 function element(tag, className, value) {
@@ -83,8 +85,12 @@ function formatTime(time) {
   return shiftTime.format(new Date("2000-01-01T" + clock + "Z"));
 }
 
-function renderCalendar(month, shifts) {
-  const snapshot = JSON.stringify([month, shifts]);
+function renderCalendar(month, shifts, claimedShifts = []) {
+  calendarData = { month, shifts, claimedShifts };
+  const visible = ui["show-claimed"].checked
+    ? shifts.concat(claimedShifts.map((shift) => ({ ...shift, claimed: true })))
+    : shifts;
+  const snapshot = JSON.stringify([month, visible]);
   if (renderedMonth === month && calendarSnapshot === snapshot) return;
   renderedMonth = month;
   calendarSnapshot = snapshot;
@@ -96,7 +102,8 @@ function renderCalendar(month, shifts) {
   const dates = Array.from({ length: last }, (_, index) => {
     const day = index + 1;
     const date = `${month.slice(0, 8)}${String(day).padStart(2, "0")}`;
-    const entries = shifts.filter((shift) => shift.date === date);
+    const entries = visible.filter((shift) => shift.date === date)
+      .sort((a, b) => a.start.localeCompare(b.start));
     const cell = element("li", entries.length ? "day" : "day empty-day");
     if (index === 0) cell.style.gridColumnStart = start.getUTCDay() + 1;
     const heading = element("h2", "day-heading");
@@ -112,9 +119,14 @@ function renderCalendar(month, shifts) {
     );
     cell.append(heading);
     for (const shift of entries) {
-      const card = element("article", "shift");
+      const card = element(
+        "article",
+        shift.claimed ? "shift claimed-shift" : "shift",
+      );
       card.append(
-        element("span", "open", "Open"),
+        shift.claimed
+          ? element("span", "claimed", "Claimed")
+          : element("span", "open", "Open"),
         element(
           "p",
           "shift-time",
@@ -126,11 +138,13 @@ function renderCalendar(month, shifts) {
         const reason = shift.reason[0].toUpperCase() + shift.reason.slice(1);
         card.append(element("p", "reason", `Coverage reason · ${reason}`));
       }
-      const claim = element("button", "claim", "Claim");
-      claim.type = "button";
-      claim.disabled = !shift.id;
-      claim.addEventListener("click", () => openClaim(shift));
-      card.append(claim);
+      if (!shift.claimed) {
+        const claim = element("button", "claim", "Claim");
+        claim.type = "button";
+        claim.disabled = !shift.id;
+        claim.addEventListener("click", () => openClaim(shift));
+        card.append(claim);
+      }
       cell.append(card);
     }
     return cell;
@@ -175,8 +189,11 @@ async function refresh() {
   const active = new AbortController();
   request = active;
   try {
+    const includeClaimed = ui["show-claimed"].checked;
+    const endpoint = new URL(`${projectUrl}/functions/v1/list-open-shifts`);
+    if (includeClaimed) endpoint.searchParams.set("include_claimed", "1");
     const response = await fetch(
-      `${projectUrl}/functions/v1/list-open-shifts`,
+      endpoint,
       {
         headers: {
           apikey: publishableKey,
@@ -199,12 +216,19 @@ async function refresh() {
     const result = await response.json();
     if (active.signal.aborted) return;
     if (result.month !== currentMonth()) return;
-    renderCalendar(result.month, result.shifts);
+    renderCalendar(result.month, result.shifts, result.claimedShifts);
     renderIssues(result.issues, result.review);
     ui.notice.textContent = "";
-    ui["calendar-note"].textContent = result.shifts.length
-      ? ""
-      : "No open shifts this month.";
+    const note = ui["calendar-note"];
+    if (includeClaimed && !Array.isArray(result.claimedShifts)) {
+      note.textContent = "Claimed shifts could not load.";
+    } else if (result.shifts.length || result.claimedShifts?.length) {
+      note.textContent = "";
+    } else {
+      note.textContent = includeClaimed
+        ? "No open or claimed shifts this month."
+        : "No open shifts this month.";
+    }
   } catch {
     if (active.signal.aborted) return;
     renderCalendar(currentMonth(), []);
@@ -216,6 +240,15 @@ async function refresh() {
     if (request === active) request = undefined;
   }
 }
+
+ui["show-claimed"].addEventListener("change", () => {
+  if (calendarData?.month === currentMonth()) {
+    const { month, shifts, claimedShifts } = calendarData;
+    renderCalendar(month, shifts, claimedShifts);
+  }
+  ui["calendar-note"].textContent = "";
+  restartRefresh();
+});
 
 const claimMessages = {
   claimed: "Your coverage is confirmed.",
@@ -265,7 +298,7 @@ async function sendClaim(input) {
   }
 }
 
-function refreshAfterClaim() {
+function restartRefresh() {
   request?.abort();
   request = undefined;
   void refresh();
@@ -346,7 +379,7 @@ claimForm.addEventListener("submit", async (event) => {
   ) {
     ui["claim-dialog"].close();
     ui["claim-notice"].textContent = claimMessage(status);
-    refreshAfterClaim();
+    restartRefresh();
   } else {
     ui["claim-feedback"].textContent = claimMessage(status);
   }
@@ -399,7 +432,7 @@ function renderClaimReview(review) {
             if (currentSession !== sessionVersion) return;
             for (const control of controls.children) control.disabled = false;
             ui["claim-notice"].textContent = claimMessage(status);
-            refreshAfterClaim();
+            restartRefresh();
           });
           controls.append(button);
         }
@@ -471,7 +504,7 @@ ui["reminder-form"].addEventListener("submit", async (event) => {
   if (currentSession !== sessionVersion) return;
   ui["claim-notice"].textContent = claimMessage(status);
   if (status === "reminder_updated") form.elements.reason.value = "";
-  refreshAfterClaim();
+  restartRefresh();
 });
 
 if (!globalThis.supabase) {
@@ -487,6 +520,8 @@ if (!globalThis.supabase) {
     request = undefined;
     if (session?.user?.id !== nextSession?.user?.id) {
       sessionVersion++;
+      calendarData = undefined;
+      ui["show-claimed"].checked = false;
       ui["claim-notice"].textContent = "";
       if (ui["claim-dialog"].open) ui["claim-dialog"].close();
     }

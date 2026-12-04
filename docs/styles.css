@@ -189,6 +189,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--aqua); outl
 #notice { margin-top: 1.25rem; color: var(--muted); }
 .month-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: .3rem 1.25rem; margin: 2.5rem 0 1.5rem; }
 .month-heading p, .calendar-note { color: var(--muted); font-size: .9rem; }
+.calendar-toggle { display: inline-flex; align-items: center; gap: .45rem; margin-left: auto; font-size: .9rem; color: var(--text); }
+.calendar-toggle input { width: 1rem; height: 1rem; accent-color: var(--aqua); }
 .weekdays, .calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; }
 .weekdays { color: var(--muted); font-size: .78rem; letter-spacing: .05em; }
 .weekdays span { padding: .3rem .65rem; }
@@ -198,7 +200,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--aqua); outl
 .day-number { color: var(--muted); font-variant-numeric: tabular-nums; }
 .day-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .shift { margin-top: .55rem; padding: .5rem; border: 1px solid #344950; border-radius: .35rem; background: #131b24; }
-.open { color: var(--aqua); font-size: .68rem; font-weight: 700; }
+.open, .claimed { font-size: .68rem; font-weight: 700; }
+.open { color: var(--aqua); }
+.claimed { color: var(--muted); }
+.claimed-shift { border-color: var(--line); background: var(--surface); }
 .shift-time { font-size: .78rem; font-weight: 600; }
 .requester, .reason { font-size: .78rem; overflow-wrap: anywhere; }
 .reason { color: var(--muted); margin-top: .28rem; }
