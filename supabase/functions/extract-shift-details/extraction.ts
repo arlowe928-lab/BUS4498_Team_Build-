@@ -1,3 +1,5 @@
+import { parseShiftDate, timeInMinutes } from "../_shared/shift-datetime.ts";
+
 const fields = [
   "first_name",
   "last_initial",
@@ -15,11 +17,17 @@ const classifications = [
 ] as const;
 type Classification = typeof classifications[number];
 type Details = Record<typeof fields[number], string | null>;
+const openingTime = 6 * 60 + 30;
+const closingTime = 19 * 60 + 30;
 
 export type Outcome =
   | { status: "ready_for_validation"; details: Details; reason: null }
   | { status: "held"; details: null; reason: string }
-  | { status: "invalid"; details: null; reason: "multiple_shifts" };
+  | {
+    status: "invalid";
+    details: null;
+    reason: "multiple_shifts" | "outside_working_hours";
+  };
 
 const nullableString = { type: ["string", "null"] };
 
@@ -106,6 +114,21 @@ export function parseExtraction(output: string): Outcome {
   if (classification === "instruction_attempt") return held(classification);
 
   details.shift_date = normalizeDate(details.shift_date);
+  const date = parseShiftDate(details.shift_date ?? "");
+  const start = timeInMinutes(details.start_time ?? "");
+  const end = timeInMinutes(details.end_time ?? "");
+  if (date && start !== null && end !== null && start < end) {
+    const weekday = date.getUTCDay();
+    if (
+      weekday === 0 || weekday === 6 || start < openingTime || end > closingTime
+    ) {
+      return {
+        status: "invalid",
+        details: null,
+        reason: "outside_working_hours",
+      };
+    }
+  }
   return { status: "ready_for_validation", details, reason: null };
 }
 

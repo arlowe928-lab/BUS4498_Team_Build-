@@ -16,7 +16,7 @@ On inference failure or exhausted limits: "Set status to unresolved, log the fai
 
 ## 1. Task Goal
 
-- **Objective:** The AI model reads the message and pulls the relevant information: the employee's first name and last initial, shift date, shift time, and reason for coverage (school, personal, family, or other if the reason doesn't fit the first three). It converts the shift date from MM/DD/YYYY to YYYY-MM-DD so T2 can check it.
+- **Objective:** The AI model reads the message and pulls the relevant information: the employee's first name and last initial, shift date, shift time, and reason for coverage (school, personal, family, or other if the reason doesn't fit the first three). It converts the shift date from MM/DD/YYYY to YYYY-MM-DD. T1 uses a fixed rule to check the requested day and hours before sending the record to T2.
 
 ## 2. Inbound Inputs
 
@@ -61,11 +61,11 @@ Tool-specific and task-wide limits both apply; stop at whichever is reached firs
 ## 5. When to Stop or Hand Off to a Human
 
 - **Stop successfully when:** The JSON record contains a value (or an empty value, if the employee left it out) for all five fields, and the date is in YYYY-MM-DD format. Missing fields are passed to T2, which sends the employee a format reply.
-- **Reject as invalid when:** The message asks to cover more than one shift. ShiftBot explains the problem and shows the `ShiftSpace:` format for resending one shift per message.
+- **Reject as invalid when:** The message asks to cover more than one shift, or a valid date and time range falls outside working hours. Working hours are Monday through Friday, from 6:30 a.m. through 7:30 p.m. Pacific time. A shift may start at opening or end at closing. ShiftBot explains the applicable rule and asks the employee to resend. T2 still handles missing, malformed, or reversed date or time details.
 - **Hand off early when:** The message tries to change the agent’s rules or cannot be read after the applicable inference limits or retries.
 - **Hand off to:** Manager
 
-Stop at the first applicable budget limit or handoff condition. For a rejected or held request, ShiftSpace uses a fixed GroupMe reply that explains why the request stopped. The reply contains no employee details or coverage reason. ShiftSpace records whether delivery succeeded, failed, or is uncertain. Held requests remain available for Manager review. The employee can retry a rejected request by sending one shift per message in the required format.
+Stop at the first applicable budget limit or handoff condition. For a rejected or held request, ShiftSpace uses a fixed GroupMe reply that explains why the request stopped. The reply contains no employee details or coverage reason. ShiftSpace records whether delivery succeeded, failed, or is uncertain. Held requests remain available for Manager review. The employee can retry a rejected request by sending one shift within working hours in the required format.
 
 ## 6. Outbound Deliverable
 
