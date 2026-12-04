@@ -1,3 +1,5 @@
+import { parseShiftDate, timeInMinutes } from "../_shared/shift-datetime.ts";
+
 const fieldLabels = {
   first_name: "first name",
   last_initial: "last initial",
@@ -23,34 +25,6 @@ function readText(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-function validShiftDate(value: string, today: string): boolean {
-  if (!/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(value) || value < today) {
-    return false;
-  }
-  const date = new Date(value + "T00:00:00Z");
-  return Number.isFinite(date.getTime()) &&
-    date.toISOString().slice(0, 10) === value;
-}
-
-function timeInMinutes(value: string): number | null {
-  const time = value.toLowerCase();
-  if (time === "noon") return 720;
-  if (time === "midnight") return 0;
-
-  const meridiem = /^(0?[1-9]|1[0-2])(?::([0-5]\d))?\s*([ap])\.?m\.?$/.exec(
-    time,
-  );
-  if (meridiem) {
-    const [, hour, minute = "00", period] = meridiem;
-    return (Number(hour) % 12 + (period === "p" ? 12 : 0)) * 60 +
-      Number(minute);
-  }
-
-  const clock24 = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time);
-  if (!clock24) return null;
-  return Number(clock24[1]) * 60 + Number(clock24[2]);
-}
-
 function canonicalTime(minutes: number): string {
   return String(Math.floor(minutes / 60)).padStart(2, "0") + ":" +
     String(minutes % 60).padStart(2, "0");
@@ -71,7 +45,9 @@ export function validateShiftRecord(input: Record<string, unknown>, now: Date) {
   const failedFields: Field[] = [];
   if (!first_name) failedFields.push("first_name");
   if (!/^\p{L}$/u.test(last_initial)) failedFields.push("last_initial");
-  if (!validShiftDate(shift_date, today)) failedFields.push("shift_date");
+  if (shift_date < today || !parseShiftDate(shift_date)) {
+    failedFields.push("shift_date");
+  }
   if (start === null) failedFields.push("start_time");
   if (end === null) failedFields.push("end_time");
   if (start !== null && end !== null && end <= start) {
