@@ -66,9 +66,6 @@ let calendarSnapshot;
 let calendarData;
 let sessionVersion = 0;
 let abducting = false;
-// Days the user has expanded, kept across calendar refreshes.
-const expandedDays = new Set();
-const visibleShiftsPerDay = 1;
 
 function element(tag, className, value) {
   const node = document.createElement(tag);
@@ -87,6 +84,22 @@ function currentMonth() {
 function formatTime(time) {
   const clock = time.length === 5 ? time + ":00" : time;
   return shiftTime.format(new Date("2000-01-01T" + clock + "Z"));
+}
+
+// Short range for compact cards: "8–10 AM", "10 AM–12 PM", "6:30–8 AM".
+function shortTimeRange(start, end) {
+  const parts = (time) => {
+    const [hour, minute] = time.split(":").map(Number);
+    return {
+      clock: `${hour % 12 || 12}${minute ? ":" + String(minute).padStart(2, "0") : ""}`,
+      period: hour < 12 ? "AM" : "PM",
+    };
+  };
+  const a = parts(start);
+  const b = parts(end);
+  return a.period === b.period
+    ? `${a.clock}–${b.clock} ${b.period}`
+    : `${a.clock} ${a.period}–${b.clock} ${b.period}`;
 }
 
 function renderCalendar(month, shifts, claimedShifts = []) {
@@ -122,7 +135,8 @@ function renderCalendar(month, shifts, claimedShifts = []) {
       ),
     );
     cell.append(heading);
-    const extraCards = [];
+    // Busy days get compact cards so the calendar stays short.
+    if (entries.length > 1) cell.classList.add("busy-day");
     for (const shift of entries) {
       const card = element(
         "article",
@@ -144,6 +158,7 @@ function renderCalendar(month, shifts, claimedShifts = []) {
           "shift-time",
           `${formatTime(shift.start)}–${formatTime(shift.end)}`,
         ),
+        element("p", "shift-time-short", shortTimeRange(shift.start, shift.end)),
         element("p", "requester", shift.requester),
       );
       if (shift.claimed && shift.claimedBy) {
@@ -153,6 +168,7 @@ function renderCalendar(month, shifts, claimedShifts = []) {
       if (shift.reason) {
         const reason = shift.reason[0].toUpperCase() + shift.reason.slice(1);
         card.append(element("p", "reason", `Coverage reason · ${reason}`));
+        card.title = `Coverage reason: ${reason}`;
       }
       if (!shift.claimed) {
         const claim = element("button", "claim", "Claim");
@@ -161,32 +177,7 @@ function renderCalendar(month, shifts, claimedShifts = []) {
         claim.addEventListener("click", () => openClaim(shift));
         card.append(claim);
       }
-      if (cell.querySelectorAll(".shift").length >= visibleShiftsPerDay) {
-        card.classList.add("extra-shift");
-        card.hidden = !expandedDays.has(date);
-        extraCards.push(card);
-      }
       cell.append(card);
-    }
-    if (extraCards.length) {
-      const toggle = element("button", "day-toggle");
-      toggle.type = "button";
-      const label = (open) => {
-        toggle.textContent = open
-          ? "Show less"
-          : `+${extraCards.length} more shift${extraCards.length > 1 ? "s" : ""}`;
-        toggle.setAttribute("aria-expanded", String(open));
-      };
-      label(expandedDays.has(date));
-      toggle.addEventListener("click", () => {
-        const open = !expandedDays.has(date);
-        if (open) expandedDays.add(date);
-        else expandedDays.delete(date);
-        for (const card of extraCards) card.hidden = !open;
-        label(open);
-        if (!open) cell.scrollIntoView({ block: "nearest", behavior: "smooth" });
-      });
-      cell.append(toggle);
     }
     return cell;
   });

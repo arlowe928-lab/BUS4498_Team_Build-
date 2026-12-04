@@ -520,31 +520,35 @@ dialog::backdrop { background: #05070bcf; }
   100% { bottom: 100%; width: 30%; opacity: 0; }
 }
 
-/* Collapse busy days: show the first shifts, hide the rest behind a toggle. */
-.day-toggle {
-  display: block;
-  width: 100%;
-  margin-top: .45rem;
-  padding: .3rem .5rem;
-  border: 1px dashed #3d5258;
-  border-radius: .35rem;
-  background: transparent;
-  color: var(--aqua);
-  font-size: .73rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background .15s ease, border-color .15s ease;
+/* Busy days (2+ shifts): compact cards so the calendar stays short. */
+.busy-day .shift {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "time action" "name action" "extra extra";
+  align-items: center;
+  column-gap: .4rem;
+  margin-top: .35rem;
+  padding: .3rem .45rem;
 }
-.day-toggle:hover { background: #9bcfc714; border-color: var(--aqua); }
-.day-toggle[aria-expanded="true"] { color: var(--muted); }
-.extra-shift:not([hidden]) { animation: extra-shift-in .25s ease-out; }
-@keyframes extra-shift-in {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: none; }
+.busy-day .shift > .open { display: none; }
+.busy-day .shift > .claimed { grid-area: action; font-size: 0; }
+.busy-day .shift > .claimed { gap: 0; padding: .05rem .3rem; }
+.busy-day .shift > .claimed > span { font-size: .75rem; }
+.shift-time-short { display: none; }
+.busy-day .shift-time { display: none; }
+.busy-day .shift-time-short { display: block; grid-area: time; font-size: .74rem; font-weight: 600; line-height: 1.3; white-space: nowrap; }
+.busy-day .requester { grid-area: name; font-size: .7rem; line-height: 1.3; color: var(--muted); }
+.busy-day .reason { display: none; }
+.busy-day .claimed-by { grid-area: extra; margin-top: .1rem; font-size: .66rem; }
+.busy-day .claim {
+  grid-area: action;
+  margin-top: 0;
+  padding: .18rem .45rem;
+  font-size: .66rem;
 }
-@media (prefers-reduced-motion: reduce) {
-  .extra-shift:not([hidden]) { animation: none; }
-}
+.busy-day .shift { border-left: 2px solid var(--aqua); }
+.busy-day .claimed-shift { border-left-color: var(--line); }
 @media (max-width: 52rem) {
-  .day-toggle { font-size: .9rem; padding: .45rem .5rem; }
+  .busy-day .shift-time-short, .busy-day .requester { font-size: .85rem; }
+  .busy-day .claim { font-size: .8rem; padding: .3rem .6rem; }
 }

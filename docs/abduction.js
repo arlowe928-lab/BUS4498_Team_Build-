@@ -112,6 +112,8 @@
 
     const layer = make("div", "abduct-layer", document.body);
     layer.setAttribute("aria-hidden", "true");
+    // Keep the compact look of cards on busy days while they float.
+    if (card.closest(".busy-day")) layer.classList.add("busy-day");
     layer.style.setProperty("--ufo-width", `${ufoWidth}px`);
 
     // The card that gets beamed up is a copy, so the calendar stays intact.
