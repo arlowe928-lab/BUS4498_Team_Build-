@@ -65,6 +65,7 @@ let reviewSnapshot;
 let calendarSnapshot;
 let calendarData;
 let sessionVersion = 0;
+let abducting = false;
 
 function element(tag, className, value) {
   const node = document.createElement(tag);
@@ -123,6 +124,7 @@ function renderCalendar(month, shifts, claimedShifts = []) {
         "article",
         shift.claimed ? "shift claimed-shift" : "shift",
       );
+      if (!shift.claimed && shift.id) card.dataset.shiftId = shift.id;
       const status = element("span", shift.claimed ? "claimed" : "open");
       if (shift.claimed) {
         const check = element("span", "", "✓");
@@ -188,7 +190,7 @@ function renderIssues(issues, review) {
 }
 
 async function refresh() {
-  if (!session || request) return;
+  if (!session || request || abducting) return;
   const month = currentMonth();
   if (renderedMonth !== month) {
     renderCalendar(month, []);
@@ -389,6 +391,23 @@ claimForm.addEventListener("submit", async (event) => {
   ) {
     ui["claim-dialog"].close();
     ui["claim-notice"].textContent = claimMessage(status);
+    const coversWholeShift = status === "claimed" &&
+      input.start.slice(0, 5) === selectedShift.start.slice(0, 5) &&
+      input.end.slice(0, 5) === selectedShift.end.slice(0, 5);
+    const card = coversWholeShift
+      ? [...ui.calendar.querySelectorAll("[data-shift-id]")]
+        .find((node) => node.dataset.shiftId === String(selectedShift.id))
+      : undefined;
+    if (card && window.abductShift) {
+      request?.abort();
+      request = undefined;
+      abducting = true;
+      try {
+        await window.abductShift(card);
+      } finally {
+        abducting = false;
+      }
+    }
     restartRefresh();
   } else {
     ui["claim-feedback"].textContent = claimMessage(status);
