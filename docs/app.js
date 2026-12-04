@@ -68,7 +68,7 @@ let sessionVersion = 0;
 let abducting = false;
 // Days the user has expanded, kept across calendar refreshes.
 const expandedDays = new Set();
-const visibleShiftsPerDay = 2;
+const visibleShiftsPerDay = 1;
 
 function element(tag, className, value) {
   const node = document.createElement(tag);
