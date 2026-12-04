@@ -53,10 +53,13 @@ export async function sendShiftEmail(
   }
   const footer =
     `<img src="${logoUrl}" width="56" height="56" alt="ShiftSpace logo" style="display:block;border:0">`;
+  // Distinct subjects keep Gmail from grouping unrelated notifications.
+  const reference = email.id.replaceAll("-", "").slice(0, 12).toUpperCase();
+  const subject = `${reminder ? "🌙" : "🚀"} ${email.subject} · #${reference}`;
   const body = JSON.stringify({
     from: sender,
     to: [email.destination],
-    subject: (reminder ? "🌙 " : "🚀 ") + email.subject,
+    subject,
     text: paragraphs.join("\n\n"),
     html: `<div style="font-family:Arial,sans-serif;line-height:1.5">${
       paragraphs
