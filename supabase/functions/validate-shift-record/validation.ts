@@ -1,4 +1,8 @@
-import { parseShiftDate, timeInMinutes } from "../_shared/shift-datetime.ts";
+import {
+  pacificDate,
+  parseShiftDate,
+  timeInMinutes,
+} from "../_shared/shift-datetime.ts";
 
 const fieldLabels = {
   first_name: "first name",
@@ -13,14 +17,6 @@ const fieldLabels = {
 type Field = keyof typeof fieldLabels;
 
 const reasonCategories = ["school", "personal", "family", "other"];
-const shiftDateFormat = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "America/Los_Angeles",
-  calendar: "iso8601",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-
 function readText(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
@@ -37,10 +33,7 @@ export function validateShiftRecord(input: Record<string, unknown>, now: Date) {
   const coverage_reason = readText(input.coverage_reason);
   const start = timeInMinutes(readText(input.start_time));
   const end = timeInMinutes(readText(input.end_time));
-  const dateParts = Object.fromEntries(
-    shiftDateFormat.formatToParts(now).map(({ type, value }) => [type, value]),
-  );
-  const today = `${dateParts.year}-${dateParts.month}-${dateParts.day}`;
+  const today = pacificDate(now);
 
   const failedFields: Field[] = [];
   if (!first_name) failedFields.push("first_name");

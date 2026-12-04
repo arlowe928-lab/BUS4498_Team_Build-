@@ -1,3 +1,18 @@
+const shiftDateFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Los_Angeles",
+  calendar: "iso8601",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+export function pacificDate(now: Date): string {
+  const parts = Object.fromEntries(
+    shiftDateFormat.formatToParts(now).map(({ type, value }) => [type, value]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
 export function parseShiftDate(value: string): Date | null {
   if (!/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const date = new Date(value + "T00:00:00Z");

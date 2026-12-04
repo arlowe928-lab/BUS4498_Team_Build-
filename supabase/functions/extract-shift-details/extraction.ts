@@ -1,4 +1,8 @@
-import { parseShiftDate, timeInMinutes } from "../_shared/shift-datetime.ts";
+import {
+  pacificDate,
+  parseShiftDate,
+  timeInMinutes,
+} from "../_shared/shift-datetime.ts";
 
 const fields = [
   "first_name",
@@ -26,7 +30,7 @@ export type Outcome =
   | {
     status: "invalid";
     details: null;
-    reason: "multiple_shifts" | "outside_working_hours";
+    reason: "multiple_shifts" | "outside_working_hours" | "past_shift_date";
   };
 
 const nullableString = { type: ["string", "null"] };
@@ -75,7 +79,7 @@ function normalizeDate(value: string | null): string | null {
   return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
 }
 
-export function parseExtraction(output: string): Outcome {
+export function parseExtraction(output: string, now = new Date()): Outcome {
   let value: unknown;
   try {
     value = JSON.parse(output);
@@ -114,7 +118,11 @@ export function parseExtraction(output: string): Outcome {
   if (classification === "instruction_attempt") return held(classification);
 
   details.shift_date = normalizeDate(details.shift_date);
-  const date = parseShiftDate(details.shift_date ?? "");
+  const shiftDate = details.shift_date ?? "";
+  const date = parseShiftDate(shiftDate);
+  if (date && shiftDate < pacificDate(now)) {
+    return { status: "invalid", details: null, reason: "past_shift_date" };
+  }
   const start = timeInMinutes(details.start_time ?? "");
   const end = timeInMinutes(details.end_time ?? "");
   if (date && start !== null && end !== null && start < end) {

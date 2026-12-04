@@ -4,6 +4,9 @@ import { sendGroupMeReply } from "../_shared/groupme.ts";
 type MessageReference = { group_id: string; message_id: string };
 
 export function requestReplyText(status: string, reason: string): string {
+  if (status === "invalid" && reason === "past_shift_date") {
+    return "ShiftSpace can't list coverage for a shift dated before today (Pacific time). Please try again with today's date or a future date.";
+  }
   if (status === "invalid" && reason === "outside_working_hours") {
     return "ShiftSpace couldn't list this request. Shifts must be Monday through Friday, between 6:30 AM and 7:30 PM Pacific time. Please resend your request with a weekday and hours within that window.";
   }

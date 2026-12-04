@@ -18,7 +18,7 @@ The GroupMe bot sends new group messages to a Supabase callback. It starts the w
 
 T1 · Sort Shift Coverage Information: The AI model reads the message and pulls the employee's first name and last initial, shift date, shift time, and reason for coverage (school, personal, family, or other). It converts the date to YYYY-MM-DD.
 
-T1 routes completed results to T2 · Check Message Format, where ShiftSpace checks every field against the format rules. If a message lists multiple shifts, T1 marks it invalid and ShiftBot shows the employee how to resend one shift per message. If a request falls on a weekend or outside 6:30 a.m.–7:30 p.m. Pacific time on a weekday, T1 marks it invalid and ShiftBot asks the employee to resend it within working hours. If T1 holds the request for another reason, ShiftBot posts a brief explanation and the request stays with the Manager for review.
+T1 routes completed results to T2 · Check Message Format, where ShiftSpace checks every field against the format rules. If a message lists multiple shifts, T1 marks it invalid and ShiftBot shows the employee how to resend one shift per message. If the shift date is before today in Pacific time, T1 marks it invalid and ShiftBot asks the employee to resend with today’s date or a future date. If a request falls on a weekend or outside 6:30 a.m.–7:30 p.m. Pacific time on a weekday, T1 marks it invalid and ShiftBot asks the employee to resend it within working hours. If T1 holds the request for another reason, ShiftBot posts a brief explanation and the request stays with the Manager for review.
 
 T2 routes to D1 · Message Correctly Formatted?
 
@@ -55,6 +55,7 @@ flowchart TD
     T1 -->|"Details extracted"| T2
     T1 -->|"Multiple shifts"| INVALID1(["Reject and show how to resend one shift per message"])
     T1 -->|"Outside working hours"| INVALID2(["Reject and explain weekday hours"])
+    T1 -->|"Past date"| INVALID3(["Reject and ask for today or a future date"])
     T1 -->|"Held"| HOLD1(["Reply with reason and hold for Manager review"])
     T2 --> D1
     D1 -->|"Yes"| T3
