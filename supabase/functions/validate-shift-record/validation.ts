@@ -5,11 +5,11 @@ import {
 } from "../_shared/shift-datetime.ts";
 
 const fieldLabels = {
-  first_name: "first name",
-  last_initial: "last initial",
-  shift_date: "shift date (MM/DD/YYYY)",
-  start_time: "shift start time (include am or pm)",
-  end_time: "shift end time (include am or pm)",
+  first_name: "your first name",
+  last_initial: "your last initial",
+  shift_date: "shift date (like 12/4 or Friday, and not in the past)",
+  start_time: "shift start time (add am or pm if it could be either)",
+  end_time: "shift end time (add am or pm if it could be either)",
   time_order: "end time (it must be later than the start time)",
   coverage_reason: "reason category",
 };
@@ -72,6 +72,5 @@ export function validateShiftRecord(input: Record<string, unknown>, now: Date) {
 export function formatErrorReply(fields: Field[]): string {
   const labels = fields.map((field) => fieldLabels[field]).join(", ");
   return `ShiftSpace couldn't list this request. Please fix: ${labels}.\n` +
-    "Use this format: ShiftSpace: [first name] [last initial] needs coverage on " +
-    "[MM/DD/YYYY] from [hh:mm am/pm] to [hh:mm am/pm] for [reason category].";
+    "Example: shift space, can someone cover me Friday 12/4 from 10 to 12pm for school?";
 }

@@ -18,6 +18,8 @@ Format rules:
 - Shift time has a start and an end time, and the end time is after the start time.
 - Reason is one of: school, personal, family, or other.
 
+These rules check the record after T1 has filled in what it can (year, AM or PM, name from GroupMe, and "other" for a missing reason), so most casual messages pass. When a field still fails, the reply names it and shows a casual example: `shift space, can someone cover me Friday 12/4 from 10 to 12pm for school?`
+
 ## 2. Inputs
 
 ### Input 1

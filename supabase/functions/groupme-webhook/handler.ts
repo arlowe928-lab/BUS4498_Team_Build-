@@ -11,7 +11,11 @@ type Options = {
   callbackSecret: string | undefined;
   groupId: string | undefined;
   enabled: boolean;
-  saveReceipt?: (receipt: Receipt, messageText: string) => Promise<boolean>;
+  saveReceipt?: (
+    receipt: Receipt,
+    messageText: string,
+    senderName: string | null,
+  ) => Promise<boolean>;
 };
 
 const idPattern = /^[A-Za-z0-9_-]{1,128}$/;
@@ -141,6 +145,10 @@ export function createHandler(options: Options) {
       return reply(503, { ok: false, status: "paused" });
     }
 
+    const senderName = typeof event.name === "string" &&
+        event.name.length <= 100
+      ? event.name
+      : null;
     try {
       const inserted = await saveReceipt({
         group_id: groupId,
@@ -150,7 +158,7 @@ export function createHandler(options: Options) {
             (event.user_id === undefined || event.user_id === event.sender_id)
           ? { sender_user_id: event.sender_id }
           : {}),
-      }, event.text);
+      }, event.text, senderName);
       const status = inserted ? "accepted" : "duplicate";
       console.info("GroupMe callback", status);
       return reply(200, { ok: true, status });

@@ -16,7 +16,17 @@ On inference failure or exhausted limits: "Set status to unresolved, log the fai
 
 ## 1. Task Goal
 
+<<<<<<< HEAD
 - **Objective:** The AI model reads the message and pulls the relevant information: the employee's first name and last initial, shift date, shift time, and reason for coverage (school, personal, family, or other if the reason doesn't fit the first three). It converts the shift date from MM/DD/YYYY to YYYY-MM-DD. T1 uses a fixed rule to check the requested date and hours before sending the record to T2.
+=======
+- **Objective:** The AI model reads the message and pulls the relevant information: the employee's first name and last initial, shift date, shift time, and reason for coverage (school, personal, family, or other if the reason doesn't fit the first three). It converts the shift date to YYYY-MM-DD. Requirements are relaxed so casual messages work:
+  - **Date:** a date without a year ("Dec 4th", "12/4") or a relative date ("tomorrow", "Friday") resolves to the nearest matching date on or after today, Pacific time. The model receives today's date. A weekday that contradicts the date leaves the date blank.
+  - **AM/PM:** the model copies times as written. Fixed code then fills in missing AM or PM only when exactly one reading fits working hours (6:30 AM to 7:30 PM), so "10 to 12 pm" becomes 10:00 AM to 12:00 PM. Otherwise the times stay as written and T2 asks the employee.
+  - **Name:** when the message gives no name, fixed code uses the poster's GroupMe display name (first word as first name, first letter of the last word as last initial). When the message gives a first name that matches the poster's, the last initial comes from GroupMe.
+  - **Reason:** when no reason is stated, the category is "other."
+
+  T1 uses a fixed rule to check the requested day and hours before sending the record to T2.
+>>>>>>> 029be94ec54530ce17220bcfffc2a82c8bf370a8
 
 ## 2. Inbound Inputs
 
