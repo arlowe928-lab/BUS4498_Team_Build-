@@ -42,7 +42,7 @@
 
 - Shows: Skill execution, stored claims reused for a scoreboard, GroupMe delivery, and Resend email delivery.
 - Input: The buttons `Post scoreboard to ShiftSpaceTest` and `Email a test reminder` under Skill demos.
-- Steps: Sign in with [AUTHORIZED PRESENTER LOGIN]. Click the scoreboard button and inspect ShiftSpaceTest. Click the reminder button and inspect the configured test inbox.
+- Steps: Sign in with US: arlowe928@gmail.com / PS: Space4Drc. Click the scoreboard button and inspect ShiftSpaceTest Groupme. Click the reminder button and inspect the configured test inbox.
 - Expected result: GroupMe receives a message marked as a month-to-date demo preview. Successful claims from N3 and N4 contribute two distinct shifts to the claimant's total. Existing claims may raise that total or change the rank. Rankings use Jupiter, Saturn, Uranus, Neptune, Earth, Venus, Mars and Mercury. The inbox receives a demo reminder with sample 2–4 p.m. coverage hours and a statement that the requester remains responsible for uncovered hours. The dashboard reports delivery results. This tests the manual Skill demo paths. Scheduled 24-hour reminder selection and month-end timing require separate verification.
 
 ### E1 (edge): Duplicate request
