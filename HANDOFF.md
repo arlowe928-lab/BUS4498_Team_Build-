@@ -3,9 +3,9 @@
 ## How to test
 
 - App link: https://arlowe928-lab.github.io/BUS4498_Team_Build-/
-- Test login: [PROFESSOR EMPLOYEE EMAIL] / [PROFESSOR PASSWORD], with confirmed email and active roster name [CLAIMANT NAME]. Additional accounts for the cases are [REQUESTER TEST ACCOUNT], [AUTHORIZED PRESENTER LOGIN] for N5, [PROFESSOR MANAGER EMAIL] / [MANAGER PASSWORD] and [UNROSTERED TEST EMAIL] / [UNROSTERED PASSWORD] for E3. Prepare the unrostered account with confirmed email and employee dashboard access, without an employee roster entry. Complete the access placeholders before grading and provide passwords privately with the submission.
+- Test login: [PROFESSOR EMPLOYEE EMAIL] / [PROFESSOR PASSWORD], with confirmed email and active roster name [CLAIMANT NAME]. The other logins are [REQUESTER TEST ACCOUNT] and [AUTHORIZED PRESENTER LOGIN] for N5. Complete the access placeholders before grading and provide passwords privately with the submission.
 - To run a case: Join ShiftSpaceTest using [GROUPME INVITATION / ACCESS INSTRUCTIONS]. Post as [REQUESTER GROUPME DISPLAY NAME], containing a first and last name. Use a requester identity different from the claimant. Run N1–N5, then E1–E3 in order, following each case's steps. Use [CLAIMANT NAME] exactly as recorded on the employee roster. Link the requester test account to its GroupMe sender for requester email tests. These inputs use December 28–30, 2026, in Pacific time. Run them during December before the requested hours begin. The dashboard shows the current month, so if grading happens after December, the builders will supply updated dates.
-- Where to see the result: ShiftBot replies in ShiftSpaceTest, shifts on the dashboard's current-month calendar, claimed segments under Show claimed shifts, and manager holds under Dashboard issues. Check email delivery through [TEST INBOX ACCESS / DELIVERY VIEW], including Spam/Junk. N5 requires access to the configured presenter account and demo inbox.
+- Where to see the result: ShiftBot replies in ShiftSpaceTest, shifts on the dashboard's current-month calendar, and claimed segments under Show claimed shifts. Check email delivery through [TEST INBOX ACCESS / DELIVERY VIEW], including Spam/Junk. N5 requires access to the configured presenter account and demo inbox.
 - To reset between cases: Not needed for the first run. Keep N1 and N2 for the dependent cases. For another complete run, have the builders prepare fresh dates and update the inputs consistently, because requests and successful claims persist. Wait at least one minute before repeating the same Skill demo button.
 
 ## Test cases
@@ -33,7 +33,7 @@
 
 ### N4 (normal): Full claim after reviewing the request
 
-- Shows: Full coverage and deliberate user confirmation before committing the claim.
+- Shows: Full coverage and a human checkpoint. The employee reviews the request and confirms before the claim is saved.
 - Input: N2's shift; [CLAIMANT NAME]; coverage `All available hours`.
 - Steps: Click Claim on N2. Review the request, then click Cancel in the claim popup (not the card). Verify the shift remains open. Reopen it, enter the roster name, choose all available hours and click Confirm claim. Enable Show claimed shifts.
 - Expected result: Closing the claim popup with Cancel leaves the shift open. Confirming the valid claim covers the entire 1–5 p.m. shift. The shift appears with the claimant and claimed indicator when the toggle is on. GroupMe receives the claim confirmation.
@@ -59,9 +59,9 @@
 - Steps: Send in ShiftSpaceTest and inspect the reply and December 30 on the calendar.
 - Expected result: ShiftBot explains the working-hours rule and asks for a corrected request. The 9 p.m. end is later than the 7:30 p.m. closing time. This message creates no shift.
 
-### E3 (edge): Human review of a claim without a roster entry
+### E3 (edge): Try to claim a shift for someone else
 
-- Shows: Human checkpoint. A claim from an account with no roster entry is not applied. It is held, and a manager sees the proposed claim and why it was held, then approves or declines it.
-- Input: N1's remaining 11 a.m.–noon coverage; first name `Demo`; last initial `Z`; coverage `All available hours`.
-- Steps: Sign in using [UNROSTERED TEST EMAIL]. Attempt the claim with these inputs. Then sign in as [PROFESSOR MANAGER EMAIL]. Open Dashboard issues and locate Claims on hold. Review the displayed name, hours, shift reference and Roster entry needed reason. Click Decline.
-- Expected result: The unrostered account receives a held-claim result and the hours remain open. The manager sees why the claim is held and can decline it. Declining resolves that attempt without assigning coverage.
+- Shows: ShiftSpace checks the name entered for a claim against the signed-in employee's roster entry.
+- Input: N1's remaining 11 a.m.–noon coverage; first name `Demo`; last initial `Z`; coverage `All available hours`. Demo Z is a sample name different from [CLAIMANT NAME].
+- Steps: Sign in with the same rostered employee account used for N3 and N4. Click Claim on the remaining N1 hours, enter Demo Z instead of your roster name, choose All available hours, and click Confirm claim. Check the result and the calendar.
+- Expected result: The app says “Enter the first name and last initial on your employee roster entry.” The 11 a.m.–noon segment stays open, and the earlier 10–11 a.m. claim stays in place.
