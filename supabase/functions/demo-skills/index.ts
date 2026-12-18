@@ -55,7 +55,8 @@ Deno.serve(async (request) => {
       : reply("sign_in_required", 401);
   }
   if (
-    !user?.email_confirmed_at || user.email?.toLowerCase() !== presenter ||
+    !user?.email_confirmed_at ||
+    (user.email?.toLowerCase() !== presenter && user.app_metadata.shiftspace_demo_presenter !== true) ||
     !allowedRoles.has(user.app_metadata.shiftspace_role)
   ) return reply("access_required", 403);
   if (request.method === "GET") return reply("ready", 200);

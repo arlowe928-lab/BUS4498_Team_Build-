@@ -38,12 +38,12 @@
 - Steps: On December 29, click Claim on Riley T’s request. Review the request, then click Cancel in the claim popup (not the card). Verify the shift remains open. Reopen it, enter the roster name, choose all available hours and click Confirm claim. Enable Show claimed shifts.
 - Expected result: Closing the claim popup with Cancel leaves the shift open. Confirming the valid claim covers the entire 1–5 p.m. shift. The shift appears with the claimant and claimed indicator when the toggle is on. GroupMe receives the claim confirmation.
 
-### N5 (normal): Receive an automatic reminder for an open shift
+### N5 (normal): Post the scoreboard and receive a scheduled shift reminder
 
-- Shows: The scheduled coverage reminder Skill, GroupMe-to-account linking, and email delivery.
-- Input: From your own GroupMe account, post `shift space can someone cover me [month/day] from [start time] to [end time]? I have an appointment.` Use explicit a.m. or p.m. Pick a future start within the next 24 hours, allowing a few minutes for delivery before the shift begins, during weekday working hours (6:30 a.m. to 7:30 p.m. Pacific). Pick an end by closing time. If there’s no eligible time in the next 24 hours, run this case when there is.
-- Steps: Replace the bracketed date and times before sending. For example, if you are testing Thursday afternoon, request Friday from 9 a.m. to 10 a.m. using Friday’s date. Post in ShiftSpaceTest and wait for ShiftBot to confirm the request. Leave the shift open. Allow a few minutes for the scheduled job and email delivery, then check the inbox and Junk folder for your confirmed ShiftSpace email address.
-- Expected result: An email with the subject “ShiftSpace coverage reminder” shows the actual uncovered hours and says you remain responsible for them. The shift remains open on the calendar if its date is in the displayed month.
+- Shows: The monthly scoreboard uses saved claims, and the scheduled reminder emails the requester about hours that still need coverage.
+- Input: Use **Post scoreboard to ShiftSpaceTest** on the dashboard. For the reminder, use your own GroupMe account to post `shift space can someone cover me [month/day] from [start time] to [end time]? I have an appointment.`
+- Steps: After N3 and N4, open **Skill demos**, click **Post scoreboard to ShiftSpaceTest**, and check the group chat for the preview. Then replace the bracketed fields in the coverage request with a future weekday shift starting within the next 24 hours. Use explicit a.m. or p.m. and keep the entire shift between 6:30 a.m. and 7:30 p.m. Pacific. For example, when testing on Thursday afternoon, use Friday’s date and 9 a.m. to 10 a.m. If no eligible shift starts within 24 hours, run the reminder portion when one does. Post the request in ShiftSpaceTest, wait for ShiftBot’s confirmation, and leave the hours open. Allow a few minutes for delivery and check Outlook, including Junk.
+- Expected result: ShiftSpaceTest receives a month-to-date scoreboard preview. The two distinct shifts claimed in N3 and N4 count toward Nicole W’s total. Outlook receives “ShiftSpace coverage reminder” with the actual uncovered hours and a reminder that you remain responsible for them.
 
 ### E1 (edge): Duplicate request
 
