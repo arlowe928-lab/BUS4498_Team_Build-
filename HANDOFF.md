@@ -2,11 +2,11 @@
 
 ## How to test
 
-- App link: https://arlowe928-lab.github.io/BUS4498_Team_Build-/
-- Test login: [PROFESSOR EMPLOYEE EMAIL] / [PROFESSOR PASSWORD], with confirmed email and active roster name [CLAIMANT NAME]. N1 and N2 use [REQUESTER TEST ACCOUNT]. Before grading, the team links the professor’s own GroupMe user ID to the active employee roster entry for the professor’s confirmed ShiftSpace login. That link lets the N5 reminder go to the professor’s own inbox. Complete the access placeholders before grading and provide passwords privately with the submission.
-- To run a case: Join ShiftSpaceTest using [GROUPME INVITATION / ACCESS INSTRUCTIONS]. For N1, N2, and E1, post as [REQUESTER GROUPME DISPLAY NAME], containing a first and last name. Use a requester identity different from the claimant for those cases. For N5, post from your own linked GroupMe account. Run N1–N5, then E1–E3 in order, following each case's steps. Use [CLAIMANT NAME] exactly as recorded on the employee roster. For N3 requester email verification, link the separate requester test account to its GroupMe sender. These inputs use December 28–30, 2026, in Pacific time. Run them during December before the requested hours begin. The dashboard shows the current month, so if grading happens after December, the builders will supply updated dates.
-- Where to see the result: ShiftBot replies in ShiftSpaceTest, shifts on the dashboard's current-month calendar, and claimed segments under Show claimed shifts. For N5, check ShiftBot’s confirmation and your own inbox, including Junk.
-- To reset between cases: Not needed for the first run. Keep N1 and N2 for the dependent cases. For another complete run, have the builders prepare fresh dates and update the inputs consistently, because requests and successful claims persist. For a repeat of N5, use a fresh shift because the scheduler sends one reminder per shift.
+- App link: [Open the ShiftSpace dashboard](https://arlowe928-lab.github.io/BUS4498_Team_Build-/).
+- Test login: Sign in with your Nicole Wu ShiftSpace credentials, supplied privately. For a valid claim, enter `Nicole` as First name and `W` as Last initial. Post your own requests from GroupMe. For the claim tests, use the two sample requests from other employees identified in N3 and N4.
+- To run a case: Open [ShiftSpaceTest in GroupMe](https://web.groupme.com/chats/group/118986459) with the account you used to accept the invitation. Use your first and last name as your GroupMe display name so ShiftBot can fill in the name omitted from N1. Run N1 through N5, then E1 through E3. All times are Pacific.
+- Where to see the result: Look for ShiftBot’s reply in the chat and the shift under its date on the dashboard. Turn on **Show claimed shifts** to see who claimed each segment. For email checks, use your own Outlook inbox, including Junk.
+- To reset between cases: Keep the first two requests in place throughout the run. E1 repeats N1. E3 uses the hour left open in N3. The two sample requests used for N3 and N4 must be open at the start of a full run. To repeat the sequence, or if the December 28–30 examples have passed, pick three unused future weekdays in the calendar’s displayed month. Substitute those dates in N1, N2, and E2, keep the hours as written, and resend your exact N1 message for E1. For a repeat of N3, N4, and E3, use fresh sample requests from other employees with the same hours. Choose a separate shift within the next 24 hours for N5.
 
 ## Test cases
 
@@ -14,43 +14,43 @@
 
 - Shows: AI interpretation, the GroupMe external tool, and memory within a run. In one run, the agent uses the sender's GroupMe display name to fill in the name the message left out, and the details the AI extracted are carried into the format check and then into storage.
 - Input: `yo shift space anyone free to cover me dec 28 10 to 12pm? got a class thing`
-- Steps: Send from the requester GroupMe account. Observe the reply and open December 28 on the dashboard.
+- Steps: Post in ShiftSpaceTest from your own GroupMe account. Observe the reply and open December 28 on the dashboard.
 - Expected result: One open shift appears for the sender's first name and last initial, December 28, 2026, 10 a.m.–noon, with School as the reason. ShiftBot confirms successful storage. The system obtains the name from the GroupMe display name and resolves the omitted AM on 10 within working hours.
 
 ### N2 (normal): Typo and shorthand hours
 
 - Shows: Flexible trigger recognition and structured extraction from casual language.
 - Input: `shfit space can anyone take my 12/29 1-5? family coming into town`
-- Steps: Send from the same requester account. Check ShiftBot's reply and December 29 on the dashboard.
+- Steps: Post from the same GroupMe account as N1. Check ShiftBot's reply and December 29 on the dashboard.
 - Expected result: One open shift appears for December 29, 2026, 1–5 p.m., with Family as the reason. ShiftBot confirms storage. The small trigger typo is recognized and the hours resolve to the afternoon.
 
 ### N3 (normal): Partial claim remembered across sessions
 
 - Shows: Partial coverage, employee confirmation, and persistent memory.
-- Input: N1's shift; [CLAIMANT NAME]; coverage `Part of these hours`; start `10:00`; end `11:00`.
-- Steps: Sign in as the rostered employee. Click Claim on N1, enter the roster name, choose partial coverage and enter the hours. Review and click Confirm claim. Sign out, sign back in, and enable Show claimed shifts.
-- Expected result: The accepted 10–11 a.m. segment displays the claimant and claimed indicator. The 11 a.m.–noon segment remains open. The saved coverage remains after a new sign-in. GroupMe receives a claim confirmation. For accounts with verified addresses and a linked requester, the team can show claim email receipt separately.
+- Input: Sample request from Avery T, December 28, 10 a.m.–noon; roster name Nicole W; coverage `Part of these hours`; start `10:00`; end `11:00`.
+- Steps: Sign in as Nicole Wu. On December 28, click Claim on Avery T’s request, enter the roster name, choose partial coverage and enter the hours. Review and click Confirm claim. Sign out, sign back in with the same claimant login, and enable Show claimed shifts.
+- Expected result: The accepted 10–11 a.m. segment displays the claimant and claimed indicator. The 11 a.m.–noon segment remains open. The saved coverage remains after a new sign-in. GroupMe receives a claim confirmation. As the claimant, look in Outlook for “ShiftSpace coverage confirmation.”
 
 ### N4 (normal): Full claim after reviewing the request
 
 - Shows: Full coverage and a human checkpoint. The employee reviews the request and confirms before the claim is saved.
-- Input: N2's shift; [CLAIMANT NAME]; coverage `All available hours`.
-- Steps: Click Claim on N2. Review the request, then click Cancel in the claim popup (not the card). Verify the shift remains open. Reopen it, enter the roster name, choose all available hours and click Confirm claim. Enable Show claimed shifts.
+- Input: Sample request from Riley T, December 29, 1–5 p.m.; roster name Nicole W; coverage `All available hours`.
+- Steps: On December 29, click Claim on Riley T’s request. Review the request, then click Cancel in the claim popup (not the card). Verify the shift remains open. Reopen it, enter the roster name, choose all available hours and click Confirm claim. Enable Show claimed shifts.
 - Expected result: Closing the claim popup with Cancel leaves the shift open. Confirming the valid claim covers the entire 1–5 p.m. shift. The shift appears with the claimant and claimed indicator when the toggle is on. GroupMe receives the claim confirmation.
 
 ### N5 (normal): Receive an automatic reminder for an open shift
 
 - Shows: The scheduled coverage reminder Skill, GroupMe-to-account linking, and email delivery.
-- Input: From your own linked GroupMe account, post `shift space can someone cover me [month/day] from [start time] to [end time]? I have an appointment.` Use explicit a.m. or p.m. Pick a start more than five minutes away and within the next 24 hours, during weekday working hours (6:30 a.m. to 7:30 p.m. Pacific). Pick an end by closing time. If there’s no eligible time in the next 24 hours, run this case when there is.
-- Steps: Post in ShiftSpaceTest and wait for ShiftBot to confirm the request. Leave the shift open. Allow a few minutes for the scheduled job and email delivery, then check the inbox and Junk folder for your confirmed ShiftSpace email address.
+- Input: From your own GroupMe account, post `shift space can someone cover me [month/day] from [start time] to [end time]? I have an appointment.` Use explicit a.m. or p.m. Pick a future start within the next 24 hours, allowing a few minutes for delivery before the shift begins, during weekday working hours (6:30 a.m. to 7:30 p.m. Pacific). Pick an end by closing time. If there’s no eligible time in the next 24 hours, run this case when there is.
+- Steps: Replace the bracketed date and times before sending. For example, if you are testing Thursday afternoon, request Friday from 9 a.m. to 10 a.m. using Friday’s date. Post in ShiftSpaceTest and wait for ShiftBot to confirm the request. Leave the shift open. Allow a few minutes for the scheduled job and email delivery, then check the inbox and Junk folder for your confirmed ShiftSpace email address.
 - Expected result: An email with the subject “ShiftSpace coverage reminder” shows the actual uncovered hours and says you remain responsible for them. The shift remains open on the calendar if its date is in the displayed month.
 
 ### E1 (edge): Duplicate request
 
 - Shows: Duplicate protection using saved request data.
 - Input: `yo shift space anyone free to cover me dec 28 10 to 12pm? got a class thing`
-- Steps: Send this again from the same GroupMe identity used for N1. Inspect the reply and calendar.
-- Expected result: ShiftBot explains that the request already exists. No second request is added. The partial coverage saved in N3 remains attached to the original request.
+- Steps: Resend the exact message you used in N1, including any date substitution, from the same GroupMe account. Inspect the reply and calendar.
+- Expected result: ShiftBot explains that the request already exists. No second request is added. The original N1 request remains on the calendar.
 
 ### E2 (edge): Hours outside the workplace schedule
 
@@ -62,6 +62,6 @@
 ### E3 (edge): Try to claim a shift for someone else
 
 - Shows: ShiftSpace checks the name entered for a claim against the signed-in employee's roster entry.
-- Input: N1's remaining 11 a.m.–noon coverage; first name `Demo`; last initial `Z`; coverage `All available hours`. Demo Z is a sample name different from [CLAIMANT NAME].
-- Steps: Sign in with the same rostered employee account used for N3 and N4. Click Claim on the remaining N1 hours, enter Demo Z instead of your roster name, choose All available hours, and click Confirm claim. Check the result and the calendar.
+- Input: Avery T’s remaining 11 a.m.–noon coverage from N3; first name `Demo`; last initial `Z`; coverage `All available hours`. Nicole W is the roster name for the signed-in account.
+- Steps: Sign in with the same rostered employee account used for N3 and N4. Click Claim on Avery T’s remaining hour, enter `Demo` in First name and `Z` in Last initial, choose All available hours, and click Confirm claim. Check the result and the calendar.
 - Expected result: The app says “Enter the first name and last initial on your employee roster entry.” The 11 a.m.–noon segment stays open, and the earlier 10–11 a.m. claim stays in place.
