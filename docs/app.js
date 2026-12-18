@@ -902,7 +902,11 @@ async function showDemoControls(activeSession) {
       headers: demoHeaders(activeSession),
       signal: AbortSignal.timeout(5_000),
     });
-    if (session === activeSession) ui["skill-demos"].hidden = !response.ok;
+    const permissions = response.ok ? await response.json() : {};
+    if (session !== activeSession) return;
+    ui["demo-actions"].querySelector('[data-skill="reminder"]').hidden =
+      permissions.canSendTestReminder !== true;
+    ui["skill-demos"].hidden = !response.ok;
   } catch {
     if (session === activeSession) ui["skill-demos"].hidden = true;
   }

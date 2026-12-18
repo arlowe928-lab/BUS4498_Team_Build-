@@ -59,7 +59,10 @@ Deno.serve(async (request) => {
     (user.email?.toLowerCase() !== presenter && user.app_metadata.shiftspace_demo_presenter !== true) ||
     !allowedRoles.has(user.app_metadata.shiftspace_role)
   ) return reply("access_required", 403);
-  if (request.method === "GET") return reply("ready", 200);
+  const canSendTestReminder = user.email?.toLowerCase() === presenter;
+  if (request.method === "GET") {
+    return Response.json({ status: "ready", canSendTestReminder }, { headers });
+  }
 
   let action: unknown;
   try {
@@ -74,6 +77,7 @@ Deno.serve(async (request) => {
   if (action !== "scoreboard" && action !== "reminder") {
     return reply("invalid_input", 400);
   }
+  if (action === "reminder" && !canSendTestReminder) return reply("access_required", 403);
   const scoreboard = action === "scoreboard";
   const bot = Deno.env.get("Test_ShiftBot_ID")?.trim();
   const groupToken = Deno.env.get("GroupMe_Token")?.trim();

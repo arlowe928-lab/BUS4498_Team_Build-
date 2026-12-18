@@ -9,7 +9,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
   <script defer src="./abduction.js?v=edit-shifts"></script>
   <script defer src="./space-dog.js?v=edit-shifts"></script>
-  <script defer src="./app.js?v=skill-demos"></script>
+  <script defer src="./app.js?v=demo-permissions"></script>
 </head>
 <body>
   <div class="ufo-background" aria-hidden="true">
@@ -48,7 +48,7 @@
         <h2 id="skill-demos-title">Skill demos</h2>
         <fieldset id="demo-actions" aria-label="Run a Skill demo">
           <button type="button" class="secondary" data-skill="scoreboard">Post scoreboard to ShiftSpaceTest</button>
-          <button type="button" class="secondary" data-skill="reminder">Email a test reminder</button>
+          <button type="button" class="secondary" data-skill="reminder" hidden>Email a test reminder</button>
         </fieldset>
         <p id="demo-feedback" role="status"></p>
       </section>
