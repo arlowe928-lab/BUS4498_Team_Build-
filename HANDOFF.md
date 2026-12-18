@@ -41,8 +41,10 @@
 ### N5 (normal): Post the scoreboard and receive a scheduled shift reminder
 
 - Shows: The monthly scoreboard uses saved claims, and the scheduled reminder emails the requester about hours that still need coverage.
-- Input: Use **Post scoreboard to ShiftSpaceTest** on the dashboard. For the reminder, use your own GroupMe account to post `shift space can someone cover me [month/day] from [start time] to [end time]? I have an appointment.`
-- Steps: After N3 and N4, open **Skill demos**, click **Post scoreboard to ShiftSpaceTest**, and check the group chat for the preview. Then replace the bracketed fields in the coverage request with a future weekday shift starting within the next 24 hours. Use explicit a.m. or p.m. and keep the entire shift between 6:30 a.m. and 7:30 p.m. Pacific. For example, when testing on Thursday afternoon, use Friday’s date and 9 a.m. to 10 a.m. If no eligible shift starts within 24 hours, run the reminder portion when one does. Post the request in ShiftSpaceTest, wait for ShiftBot’s confirmation, and leave the hours open. Allow a few minutes for delivery and check Outlook, including Junk.
+- Input: Use **Post scoreboard to ShiftSpaceTest** on the dashboard. For the reminder, choose one message below based on the current **Pacific time** and paste it from your own account in ShiftSpaceTest.
+  - Monday through Friday, before 5:55 p.m.: `shift space can someone cover me today from 6 pm to 7 pm? I have an appointment.`
+  - Sunday through Thursday, from 9 a.m. onward: `shift space can someone cover me tomorrow from 9 am to 10 am? I have an appointment.`
+- Steps: After N3 and N4, open **Skill demos**, click **Post scoreboard to ShiftSpaceTest**, and check the group chat for the preview. Send one eligible reminder request and wait for ShiftBot to confirm the date and hours. Leave that shift open. The scheduler checks every minute for open shifts starting within 24 hours. Allow a few minutes for delivery, then check Outlook, including Junk. If neither example fits the current time, run the scoreboard now and use the reminder example during its next listed window.
 - Expected result: ShiftSpaceTest receives a month-to-date scoreboard preview. The two distinct shifts claimed in N3 and N4 count toward Nicole W’s total. Outlook receives “ShiftSpace coverage reminder” with the actual uncovered hours and a reminder that you remain responsible for them.
 
 ### E1 (edge): Duplicate request
